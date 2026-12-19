@@ -64,8 +64,10 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 .chart .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
 .chart .b{width:100%;max-width:30px;border-radius:3px 3px 0 0;position:relative}
 .chart .b em{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-family:'NUM';font-style:normal;font-size:10px;color:var(--grey);white-space:nowrap}
+.chart .b u{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);text-decoration:none;font-family:'NUM';font-size:9.5px;color:var(--grey2)}
+.chart .goal{position:absolute;left:0;right:0;top:0;background:rgba(255,255,255,.03)}
 .chart .tgt{position:absolute;left:0;right:0;border-top:1px dashed #3A3E45}
-.chart .tgt b{position:absolute;top:-15px;left:0;font-family:'NUM';font-size:9.5px;font-weight:500;color:var(--grey2);letter-spacing:.06em}
+.chart .tgt b{position:absolute;top:-15px;right:0;font-family:'AR';font-size:9.5px;font-weight:400;color:var(--grey2)}
 .days{display:flex;gap:6px;margin-top:8px;direction:ltr}
 .days span{flex:1;text-align:center;font-family:'AR';font-size:10px;color:var(--grey2)}
 .days span.on{color:#C9CCD2}
@@ -79,7 +81,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 .one p{font-family:'AR';font-size:16px;line-height:1.8;color:#E9EAED;margin:10px 0 0}
 
 /* log */
-.lr{padding:16px 0 18px;border-top:1px solid var(--hair)}
+.lr{padding:18px 0 20px;border-top:1px solid var(--hair)}
 .lr:last-of-type{border-bottom:1px solid var(--hair)}
 .lr .t{display:flex;align-items:baseline;justify-content:space-between}
 .lr .d{font-family:'AR';font-size:13.5px;color:var(--grey)}
@@ -88,7 +90,10 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 .lr .mini{margin-top:10px}
 .lr .mini svg{display:block;width:100%;height:auto}
 .lr .sp{display:flex;gap:14px;margin-top:9px}
-.lr .sp b{display:inline-flex;align-items:center;gap:5px;font-family:'NUM';font-size:10.5px;font-weight:500;color:var(--grey);letter-spacing:.02em}
+.lr .sp b{display:inline-flex;align-items:center;gap:5px;font-family:'NUM';font-size:11px;font-weight:500;color:var(--grey)}
+.lr .sp b em{font-style:normal;color:var(--grey2);font-size:10px;margin-inline-start:1px}
+.lr .ls{font-family:'AR';font-size:13px;line-height:1.7;color:#B9BDC4;margin:11px 0 0}
+.lr .ls b{color:#fff;font-weight:700}
 .lr .sp i{width:6px;height:6px;border-radius:1px;display:block}
 .sum{margin-top:22px}
 
@@ -224,16 +229,17 @@ function viewWeek(){
   const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
   const best=ks.reduce((a,k)=>NIGHTS[k].asleep>NIGHTS[a].asleep?k:a,ks[0]);
   const under=vals.filter(v=>v<TARGET).length;
+  const debt=vals.reduce((a,v)=>a+Math.max(0,TARGET-v),0);
   const wakes=ks.map(k=>{const [h,m]=clock(NIGHTS[k].wakeAt).split(':').map(Number);return h*60+m;});
   const spread=Math.max(...wakes)-Math.min(...wakes);
   const days=lastDays();
-  const MAX=9, H=196;
-  const bars=days.map(({d,night})=>{
+  const MAX=9, H=236;
+  const bars=days.map(({night})=>{
     if(!night) return `<div class="col"><div class="b" style="height:0"></div></div>`;
     const h=Math.max(4,Math.min(1,night.asleep/MAX)*H);
     const pct=night.asleep/TARGET;
     const c=pct>=1?'var(--good)':pct>=.85?'var(--mid)':'var(--bad)';
-    return `<div class="col"><div class="b" style="height:${h.toFixed(0)}px;background:${c}"><em>${hm(night.asleep)}</em></div></div>`;
+    return `<div class="col"><div class="b" style="height:${h.toFixed(0)}px;background:${c}"><em>${hm(night.asleep)}</em><u>${night.score}</u></div></div>`;
   }).join('');
   const labels=days.map(({d,night})=>`<span class="${night?'on':''}">${DAYS[d.getDay()]}</span>`).join('');
   const tgtY=(1-TARGET/MAX)*H;
@@ -242,35 +248,51 @@ function viewWeek(){
     <div class="big">${hm(avg)}</div>
     <div class="cap">متوسط النوم · ${ks.length} ليالٍ مسجّلة من 7</div>
   </div>
-  <div class="chart">${bars}<div class="tgt" style="bottom:${tgtY.toFixed(0)}px"><b>${hm(TARGET)}</b></div></div>
+  <div class="chart">
+    <div class="goal" style="height:${tgtY.toFixed(0)}px"></div>
+    ${bars}
+    <div class="tgt" style="bottom:${tgtY.toFixed(0)}px"><b>الهدف ${hm(TARGET)}</b></div>
+  </div>
   <div class="days">${labels}</div>
   <div class="wrows">
+    <div class="wr"><span class="k">دين النوم هالأسبوع</span><span class="v">${debt} د</span></div>
     <div class="wr"><span class="k">أطول ليلة</span><span class="v">${hm(NIGHTS[best].asleep)}</span></div>
     <div class="wr"><span class="k">ليالٍ تحت الهدف</span><span class="v">${under} من ${ks.length}</span></div>
-    <div class="wr"><span class="k">حركة وقت النهوض</span><span class="v">${spread} د</span></div>
+    <div class="wr"><span class="k">انتظام النهوض</span><span class="v">${spread} د</span></div>
   </div>
   <div class="one"><div class="k">إشي واحد هالأسبوع</div>
     <p>قدّم دخولك عالفراش ${Math.round((TARGET-avg)*60)} دقيقة. ما تغيّر غير هذا.</p></div>`;
 }
 
+function sentence(n){
+  const gap=Math.round((TARGET-n.asleep)*60);
+  return gap>0
+    ? `نمت <b>${hm(n.asleep)}</b>، ناقصك <b>${gap} دقيقة</b> عن هدفك.`
+    : `نمت <b>${hm(n.asleep)}</b>، وفوق هدفك بـ<b>${-gap} دقيقة</b>.`;
+}
+
 function viewLog(){
   const ks=Object.keys(NIGHTS).sort().reverse();
   const rows=ks.map(k=>{
-    const n=NIGHTS[k], d=sum(n,'deep'), l=sum(n,'light'), r=sum(n,'rem');
+    const n=NIGHTS[k], d=sum(n,'deep'), l=sum(n,'light'), r=sum(n,'rem'), t=(d+l+r)||1;
+    const chip=(id,v)=>`<b><i style="background:${COL[id]}"></i>${hm(v/60)}<em>${Math.round(v/t*100)}%</em></b>`;
     return `<div class="lr">
       <div class="t"><span class="d">${key(k)}</span><span class="n">${hm(n.asleep)}</span></div>
       <div class="m"><span dir="rtl">من ${clock(n.bedAt)} إلى ${clock(n.wakeAt)}</span><span>درجة ${n.score}</span></div>
-      <div class="mini">${hypno(n,340,56,true)}</div>
-      <div class="sp"><b><i style="background:var(--deep)"></i>${hm(d/60)}</b><b><i style="background:var(--light)"></i>${hm(l/60)}</b><b><i style="background:var(--rem)"></i>${hm(r/60)}</b></div>
+      <div class="mini">${hypno(n,340,84,true)}</div>
+      <div class="sp">${chip('deep',d)}${chip('light',l)}${chip('rem',r)}</div>
+      <p class="ls">${sentence(n)}</p>
     </div>`;
   }).join('');
   const vals=ks.map(k=>NIGHTS[k].asleep);
   const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+  const best=Math.max(...vals);
   return `<div class="top"><span class="micro">السجل</span></div>
   ${rows}
   <div class="wrows sum">
     <div class="wr"><span class="k">ليالٍ مسجّلة</span><span class="v">${ks.length}</span></div>
     <div class="wr"><span class="k">المتوسط</span><span class="v">${hm(avg)}</span></div>
+    <div class="wr"><span class="k">أطول ليلة</span><span class="v">${hm(best)}</span></div>
   </div>`;
 }
 
