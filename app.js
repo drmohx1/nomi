@@ -632,6 +632,15 @@ function renderSettings() {
     <p class="small">كل الأرقام بتتقارن بهالهدف. المدى المعتاد ٧–٩ ساعات.</p>
   </div>`;
 
+  h += `<hr class="hair"><div id="f_coach">
+    <p class="label">تحليل خاص (من ملف أو لصق)</p>
+    <p class="small" style="margin:8px 0 14px">التحليل اللي بيوصلك بيتحفظ على جهازك بس، وما بينرفع عالنت. الملف بيدخل مدخلات بتاريخ، وبتنعرض بدل التحليل العام.</p>
+    <input type="file" id="c_file" accept=".json,application/json">
+    <textarea id="c_paste" rows="3"></textarea>
+    <div style="margin-top:14px"><button class="primary" id="c_import">استورد</button></div>
+    <p class="small" style="margin-top:10px">مدخلات محفوظة عندك: ${ar(CF.personalCount())}</p>
+  </div>`;
+
   h += `<hr class="hair"><div>
     <p class="label">وقت الفجر</p>
     <div class="rowline" style="border-bottom:0">
@@ -692,6 +701,26 @@ function renderSettings() {
   on('tminus', () => { state.target = Math.max(4, +(state.target - 0.25).toFixed(2)); S.save(state); renderSettings(); });
   on('tplus', () => { state.target = Math.min(12, +(state.target + 0.25).toFixed(2)); S.save(state); renderSettings(); });
   on('r_on', () => { N.setReminders(state, { on: !r.on }); S.save(state); renderSettings(); });
+  const cImport = document.getElementById('c_import');
+  if (cImport) {
+    const doImport = (text) => {
+      const r = CF.importEntries(text);
+      if (!r.ok) return flash(r.error || 'ما انقرأ');
+      CF.loadCoach().then(() => { render(); flash('انحفظ'); });
+    };
+    cImport.addEventListener('click', () => {
+      const f = document.getElementById('c_file');
+      const pasted = (document.getElementById('c_paste').value || '').trim();
+      if (f && f.files && f.files[0]) {
+        const fr = new FileReader();
+        fr.onload = () => doImport(String(fr.result || ''));
+        fr.readAsText(f.files[0]);
+        return;
+      }
+      if (pasted) return doImport(pasted);
+      flash('اختار ملف أو الصق المدخل');
+    });
+  }
   const fj = document.getElementById('f_fajrset');
   if (fj) fj.addEventListener('change', () => { state.fajr = fj.value || '05:00'; S.save(state); flash('انحفظ'); });
   on('dminus', () => { state.dayStart = Math.max(0, (state.dayStart || 4) - 1); S.save(state); renderSettings(); });
