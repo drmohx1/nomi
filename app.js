@@ -8,6 +8,7 @@ import * as N from './notify.js';
 import * as P from './push.js';
 import { makeZip } from './zip.js';
 import { lineChart, nightsSeries, chartCaption } from './chart.js';
+import * as Cloud from './cloud.js';
 
 let state = S.load();
 let view = 'home';
@@ -632,6 +633,18 @@ function renderSettings() {
     <p class="small">كل الأرقام بتتقارن بهالهدف. المدى المعتاد ٧–٩ ساعات.</p>
   </div>`;
 
+  if (Cloud.enabled()) {
+    const u = Cloud.currentUser();
+    h += `<hr class="hair"><div>
+      <p class="label">مزامنة</p>
+      <p class="small" style="margin:8px 0 12px">بياناتك بتنحفظ بمشروعك أنت. تسجيل الدخول بحسابك بس.</p>
+      ${u ? `<div class="rowline"><span class="k">مسجّل</span><span class="v" style="font-size:14px">${esc(u.email || '')}</span></div>
+             <button class="primary" id="c_push">ارفع نسخة</button>
+             <button class="quiet" id="c_signout">سجّل خروج</button>`
+          : `<button class="primary" id="c_signin">سجّل دخول بجوجل</button>`}
+    </div>`;
+  }
+
   h += `<hr class="hair"><div id="f_coach">
     <p class="label">تحليل خاص (من ملف أو لصق)</p>
     <p class="small" style="margin:8px 0 14px">التحليل اللي بيوصلك بيتحفظ على جهازك بس، وما بينرفع عالنت. الملف بيدخل مدخلات بتاريخ، وبتنعرض بدل التحليل العام.</p>
@@ -701,6 +714,17 @@ function renderSettings() {
   on('tminus', () => { state.target = Math.max(4, +(state.target - 0.25).toFixed(2)); S.save(state); renderSettings(); });
   on('tplus', () => { state.target = Math.min(12, +(state.target + 0.25).toFixed(2)); S.save(state); renderSettings(); });
   on('r_on', () => { N.setReminders(state, { on: !r.on }); S.save(state); renderSettings(); });
+  const sIn = document.getElementById('c_signin');
+  if (sIn) sIn.addEventListener('click', async () => {
+    try { await Cloud.signIn(); render(); flash('تم الدخول'); }
+    catch (e) { flash('ما زبط الدخول'); }
+  });
+  const sOut = document.getElementById('c_signout');
+  if (sOut) sOut.addEventListener('click', async () => { await Cloud.signOut(); render(); });
+  const cPush = document.getElementById('c_push');
+  if (cPush) cPush.addEventListener('click', async () => {
+    try { await Cloud.push(state); flash('انرفعت نسخة'); } catch (e) { flash('ما زبط الرفع'); }
+  });
   const cImport = document.getElementById('c_import');
   if (cImport) {
     const doImport = (text) => {
