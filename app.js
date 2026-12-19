@@ -1,16 +1,17 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=29';
-import * as C from './coach.js?v=29';
-import * as CF from './coachfile.js?v=29';
-import * as H from './huawei.js?v=29';
-import * as O from './ocr.js?v=29';
-import * as N from './notify.js?v=29';
-import * as P from './push.js?v=29';
-import { makeZip } from './zip.js?v=29';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=29';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=29';
-import { scoreNight, scoreExplanation } from './score.js?v=29';
-import * as Cloud from './cloud.js?v=29';
+import * as S from './store.js?v=30';
+import * as C from './coach.js?v=30';
+import * as CF from './coachfile.js?v=30';
+import * as H from './huawei.js?v=30';
+import * as O from './ocr.js?v=30';
+import * as N from './notify.js?v=30';
+import * as P from './push.js?v=30';
+import { makeZip } from './zip.js?v=30';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=30';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=30';
+import { scoreNight, scoreExplanation } from './score.js?v=30';
+import { awards, awardsBlock } from './awards.js?v=30';
+import * as Cloud from './cloud.js?v=30';
 
 let state = S.load();
 let view = 'home';
@@ -426,7 +427,8 @@ function renderWeek() {
   const wk = CF.weekInWindow(strip.map((x) => x.key));
   let ceW = null;
   for (const k of strip.map((x) => x.key).reverse()) { const e = CF.night(k); if (e) { ceW = e; break; } }
-  const ach = C.achievements(state, now);
+  const aw = awards(state, CF.commitments(), now);
+  S.save(state);
   const series7 = nightsSeries(state, 7, now);
 
   let h = head(true);
@@ -455,6 +457,7 @@ function renderWeek() {
   }
   if (m.w7.efficiency != null) h += row('كفاءة النوم', `${ar(Math.round(m.w7.efficiency))}٪`);
   if (m.w14.n >= 7) h += row('رصيد 14 يوم', `${m.w14.balance >= 0 ? '+' : '−'}${S.fmtDurLong(Math.abs(m.w14.balance))}`);
+  h += baselineBlock(state, m, now);
 
   if (w.verdict) {
     h += `<hr class="hair"><p class="body">${esc(w.verdict.text)}</p>`;
@@ -473,15 +476,57 @@ function renderWeek() {
   h += `<hr class="hair">${cmsWeek(state, now)}`;
   h += `<hr class="hair">${dashHtml(dash)}`;
 
-  const earned = ach.filter((a) => a.earnedAt).length;
-  h += `<hr class="hair"><p class="label" style="margin-bottom:10px">الإنجازات ${ar(earned)}/${ar(ach.length)}</p>
-    <div class="ach">${ach.map((a) => `<div>
-      <p class="t ${a.earnedAt ? 'on' : ''}">${esc(a.title)}</p>
-      <p class="s">${a.earnedAt ? S.shortLabel(a.earnedAt) : `${ar(a.progress.cur)}/${ar(a.progress.need)}`}</p>
-    </div>`).join('')}</div>`;
+  h += `<hr class="hair">${awardsBlock(aw)}`;
 
   h += `<p class="small" style="margin-top:26px">أرقام من سجلاتك. التطبيق بيعدّ ويقارن، وما بيعطي تشخيص ولا علاج.</p>`;
   app.innerHTML = h;
+}
+
+
+function modDay(mins) { return ((Math.round(mins) % 1440) + 1440) % 1440; }
+function circRange(vals) {
+  if (!vals.length) return null;
+  const base = vals[0];
+  const u = vals.map((v) => { let x = v; while (x - base > 720) x -= 1440; while (base - x > 720) x += 1440; return x; });
+  return { lo: Math.min(...u), hi: Math.max(...u) };
+}
+// the 7-night number next to the range his own last 30 nights live in
+function baselineBlock(state, m, now) {
+  const d30 = C.strip(state, 30, now).map(C.derive).filter((n) => n.asleep != null);
+  if (d30.length < 3) {
+    return `<p class="small" style="margin-top:10px">المدى المعتاد بيظهر لما يكون عندك 3 ليالٍ على الأقل. عندك ${ar(d30.length)}.</p>`;
+  }
+  const rows = [];
+  const dur = d30.map((n) => n.asleep);
+  rows.push({ k: 'المدة', v: m.w7.n ? S.fmtDur(m.w7.avgAsleep) : '—', r: `${S.fmtDur(Math.min(...dur))} – ${S.fmtDur(Math.max(...dur))}` });
+  const bed = circRange(d30.map((n) => n.bedMin).filter((x) => x != null));
+  if (bed) rows.push({ k: 'وقت النوم', v: m.w7.bed ? C.clockLabel(modDay(m.w7.bed.mean)) : '—', r: `${C.clockLabel(modDay(bed.lo))} – ${C.clockLabel(modDay(bed.hi))}` });
+  const wk = circRange(d30.map((n) => n.wakeMin).filter((x) => x != null));
+  if (wk) rows.push({ k: 'وقت النهوض', v: m.w7.wake ? C.clockLabel(modDay(m.w7.wake.mean)) : '—', r: `${C.clockLabel(modDay(wk.lo))} – ${C.clockLabel(modDay(wk.hi))}` });
+  const eff = d30.map((n) => n.efficiency).filter((x) => x != null);
+  if (eff.length >= 3) rows.push({ k: 'كفاءة النوم', v: m.w7.efficiency != null ? `${ar(Math.round(m.w7.efficiency))}٪` : '—', r: `${ar(Math.round(Math.min(...eff)))}٪ – ${ar(Math.round(Math.max(...eff)))}٪` });
+
+  let stages = '';
+  const withSeg = d30.filter((n) => Array.isArray(n.segments) && n.segments.length);
+  if (withSeg.length >= 3) {
+    const share = (id) => withSeg.map((n) => {
+      const t = {}; let sum = 0;
+      for (const g of n.segments) { const d = g.endMin - g.startMin; t[g.stage] = (t[g.stage] || 0) + d; sum += d; }
+      return sum ? ((t[id] || 0) / sum) * 100 : null;
+    }).filter((x) => x != null);
+    const line = (label, id) => {
+      const v = share(id);
+      if (v.length < 3) return '';
+      const avg = v.reduce((a, b) => a + b, 0) / v.length;
+      return `<div class="brow"><span class="k">${label}</span><span class="v">${ar(Math.round(avg))}٪</span><span class="r">${ar(Math.round(Math.min(...v)))}٪ – ${ar(Math.round(Math.max(...v)))}٪</span></div>`;
+    };
+    stages = line('عميق', 'deep') + line('خفيف', 'light') + line('REM', 'rem');
+  }
+
+  return `<div class="base"><p class="label">آخر 7 ليالٍ مقابل مداك في 30</p>
+    ${rows.map((r) => `<div class="brow"><span class="k">${r.k}</span><span class="v">${r.v}</span><span class="r">${r.r}</span></div>`).join('')}
+    ${stages ? `<p class="label" style="margin-top:12px">المراحل نسبةً من النوم</p>${stages}` : `<p class="small" style="margin-top:10px">تفصيل المراحل بيتقارن لما يكون 3 ليالٍ فيها رسم مراحل. عندك ${ar(withSeg.length)}.</p>`}
+  </div>`;
 }
 
 function splitLine(night) {
