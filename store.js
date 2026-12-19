@@ -108,24 +108,30 @@ export function resolvePair(bedClock, wakeClock, wakeDateKey) {
 }
 
 // durations are never written as clock times: 6 س 12 د, never 6:12
+// Every duration is ONE isolated LTR run: the digits and their unit cannot be
+// reordered by the surrounding Arabic, so "2 س 22 د" always reads 2, then س, then 22, then د.
+const ISO = (t) => '\u2066' + t + '\u2069';
+const NB = '\u00A0';
+
 export function fmtDur(hours) {
   if (hours == null || !isFinite(hours)) return '—';
-  let h = Math.floor(Math.abs(hours));
-  let m = Math.round((Math.abs(hours) - h) * 60);
-  if (m === 60) { h += 1; m = 0; }
-  if (h && m) return `${ar(h)} س ${ar(m)} د`;
-  if (h) return `${ar(h)} س`;
-  return `${ar(m)} د`;
+  const total = Math.round(Math.abs(hours) * 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h && m) return ISO(`${ar(h)}${NB}س${NB}${ar(m)}${NB}د`);
+  if (h) return ISO(`${ar(h)}${NB}س`);
+  return ISO(`${ar(m)}${NB}د`);
 }
 
 export function fmtDurLong(hours) {
   if (hours == null || !isFinite(hours)) return '—';
-  const h = Math.floor(Math.abs(hours));
-  const m = Math.round((Math.abs(hours) - h) * 60);
+  const total = Math.round(Math.abs(hours) * 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   const sign = hours < 0 ? '−' : '';
-  if (h && m) return `${sign}${ar(h)} س ${ar(m)} د`;
-  if (h) return `${sign}${ar(h)} س`;
-  return `${sign}${ar(m)} د`;
+  if (h && m) return ISO(`${sign}${ar(h)}${NB}س${NB}${ar(m)}${NB}د`);
+  if (h) return ISO(`${sign}${ar(h)}${NB}س`);
+  return ISO(`${sign}${ar(m)}${NB}د`);
 }
 
 export function fmtSigned(hours) {
