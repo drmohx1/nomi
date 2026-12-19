@@ -113,9 +113,9 @@ export function fmtDur(hours) {
   let h = Math.floor(Math.abs(hours));
   let m = Math.round((Math.abs(hours) - h) * 60);
   if (m === 60) { h += 1; m = 0; }
-  if (h && m) return `${ar(h)} س ${ar(m)} د`;
-  if (h) return `${ar(h)} س`;
-  return `${ar(m)} د`;
+  if (h && m) return `${ar(h)} س ${ar(m)} د`;
+  if (h) return `${ar(h)} س`;
+  return `${ar(m)} د`;
 }
 
 export function fmtDurLong(hours) {
@@ -123,9 +123,9 @@ export function fmtDurLong(hours) {
   const h = Math.floor(Math.abs(hours));
   const m = Math.round((Math.abs(hours) - h) * 60);
   const sign = hours < 0 ? '−' : '';
-  if (h && m) return `${sign}${ar(h)} س ${ar(m)} د`;
-  if (h) return `${sign}${ar(h)} س`;
-  return `${sign}${ar(m)} د`;
+  if (h && m) return `${sign}${ar(h)} س ${ar(m)} د`;
+  if (h) return `${sign}${ar(h)} س`;
+  return `${sign}${ar(m)} د`;
 }
 
 export function fmtSigned(hours) {

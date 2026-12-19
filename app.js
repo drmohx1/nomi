@@ -1,18 +1,18 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=50';
-import * as C from './coach.js?v=50';
-import * as CF from './coachfile.js?v=50';
-import * as H from './huawei.js?v=50';
-import * as O from './ocr.js?v=50';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=50';
-import * as N from './notify.js?v=50';
-import * as P from './push.js?v=50';
-import { makeZip } from './zip.js?v=50';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=50';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=50';
-import { scoreNight, scoreExplanation } from './score.js?v=50';
-import { awards, awardsBlock } from './awards.js?v=50';
-import * as Cloud from './cloud.js?v=50';
+import * as S from './store.js?v=51';
+import * as C from './coach.js?v=51';
+import * as CF from './coachfile.js?v=51';
+import * as H from './huawei.js?v=51';
+import * as O from './ocr.js?v=51';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=51';
+import * as N from './notify.js?v=51';
+import * as P from './push.js?v=51';
+import { makeZip } from './zip.js?v=51';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=51';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=51';
+import { scoreNight, scoreExplanation } from './score.js?v=51';
+import { awards, awardsBlock } from './awards.js?v=51';
+import * as Cloud from './cloud.js?v=51';
 
 let state = S.load();
 
