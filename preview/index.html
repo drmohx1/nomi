@@ -60,8 +60,9 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 /* week */
 .wk .big{font-family:'NUM';font-size:54px;font-weight:700;line-height:1;letter-spacing:-.035em}
 .wk .cap{font-family:'AR';font-size:12px;color:var(--grey);margin-top:9px}
-.chart{position:relative;height:196px;margin-top:26px;display:flex;align-items:flex-end;gap:6px;direction:ltr}
+.chart{position:relative;height:236px;margin-top:26px;display:flex;align-items:flex-end;gap:6px;direction:ltr}
 .chart .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.chart .b{max-width:34px}
 .chart .b{width:100%;max-width:30px;border-radius:3px 3px 0 0;position:relative}
 .chart .b em{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-family:'NUM';font-style:normal;font-size:10px;color:var(--grey);white-space:nowrap}
 .chart .b u{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);text-decoration:none;font-family:'NUM';font-size:9.5px;color:var(--grey2)}
@@ -89,8 +90,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 .lr .m{display:flex;justify-content:space-between;margin-top:5px;font-family:'NUM';font-size:10.5px;letter-spacing:.06em;color:var(--grey2)}
 .lr .mini{margin-top:10px}
 .lr .mini svg{display:block;width:100%;height:auto}
-.lr .sp{display:flex;gap:14px;margin-top:9px}
-.lr .sp b{display:inline-flex;align-items:center;gap:5px;font-family:'NUM';font-size:11px;font-weight:500;color:var(--grey)}
+.lr .sp{display:flex;gap:14px;margin-top:9px;direction:ltr;justify-content:flex-start}
+.lr .sp b{display:inline-flex;align-items:center;gap:5px;direction:ltr;font-family:'NUM';font-size:11px;font-weight:500;color:var(--grey)}
 .lr .sp b em{font-style:normal;color:var(--grey2);font-size:10px;margin-inline-start:1px}
 .lr .ls{font-family:'AR';font-size:13px;line-height:1.7;color:#B9BDC4;margin:11px 0 0}
 .lr .ls b{color:#fff;font-weight:700}
@@ -135,7 +136,7 @@ function hypno(n, W, H, mini){
   const lane=(base-top)/lanes;
   const yOf=l=>top+idx(l)*lane+lane/2;
   const x=m=>(m/total)*W;
-  const bh=lane*(mini?0.66:0.56);
+  const bh=lane*(mini?0.62:0.44);
   const sw=mini?1.6:2;
   let out='';
   for(let i=0;i<lanes;i++) out+=`<path d="M0 ${(top+i*lane+lane/2).toFixed(1)}H${W}" stroke="#141619" stroke-width="1"/>`;
@@ -249,13 +250,12 @@ function viewWeek(){
     <div class="cap">متوسط النوم · ${ks.length} ليالٍ مسجّلة من 7</div>
   </div>
   <div class="chart">
-    <div class="goal" style="height:${tgtY.toFixed(0)}px"></div>
     ${bars}
-    <div class="tgt" style="bottom:${tgtY.toFixed(0)}px"><b>الهدف ${hm(TARGET)}</b></div>
+    <div class="tgt" style="bottom:${tgtY.toFixed(0)}px"><b>${hm(TARGET)}</b></div>
   </div>
   <div class="days">${labels}</div>
   <div class="wrows">
-    <div class="wr"><span class="k">دين النوم هالأسبوع</span><span class="v">${debt} د</span></div>
+    <div class="wr"><span class="k">دين النوم هالأسبوع</span><span class="v">${Math.round(debt*60)} د</span></div>
     <div class="wr"><span class="k">أطول ليلة</span><span class="v">${hm(NIGHTS[best].asleep)}</span></div>
     <div class="wr"><span class="k">ليالٍ تحت الهدف</span><span class="v">${under} من ${ks.length}</span></div>
     <div class="wr"><span class="k">انتظام النهوض</span><span class="v">${spread} د</span></div>
