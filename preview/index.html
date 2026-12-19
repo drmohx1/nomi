@@ -42,14 +42,20 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 .sr:last-child{border-bottom:1px solid var(--hair)}
 .sr .n{display:flex;align-items:center;gap:8px;font-family:'AR';font-size:13.5px;color:var(--grey)}
 .sr .n i{width:8px;height:8px;border-radius:2px;display:block}
+.sr .vv{display:flex;align-items:baseline;gap:10px;direction:ltr}
 .sr .v{font-family:'NUM';font-size:17px;font-weight:500;letter-spacing:-.01em}
-.sr .p{font-family:'NUM';font-size:11px;color:var(--grey2);margin-inline-start:8px}
+.sr .p{font-family:'NUM';font-size:11px;color:var(--grey2);min-width:30px;text-align:left}
 .trk{height:2px;background:var(--track);border-radius:2px;overflow:hidden;margin-bottom:2px}
 .trk i{display:block;height:100%}
 
 .say{font-family:'AR';font-size:16px;line-height:1.8;font-weight:400;color:#E9EAED;margin:24px 0 0}
 .say b{font-weight:700;color:#fff}
 .foot{font-family:'AR';font-size:12px;line-height:1.9;color:var(--grey2);margin:20px 0 0;padding-top:14px;border-top:1px solid var(--hair)}
+.stats{display:flex;justify-content:space-between;margin-top:26px;padding-top:18px;border-top:1px solid var(--hair)}
+.stats>div{text-align:center;flex:1}
+.stats .sv{font-family:'NUM';font-size:21px;font-weight:500;line-height:1}
+.stats .sv .pc{font-size:11px;color:var(--grey2);margin-inline-start:2px}
+.stats .sk{font-family:'AR';font-size:11px;color:var(--grey2);margin-top:7px}
 
 /* week */
 .wk .big{font-family:'NUM';font-size:54px;font-weight:700;line-height:1;letter-spacing:-.035em}
@@ -115,16 +121,17 @@ function hypno(n, W, H, mini){
   const segs=(n.segments||[]).slice().sort((a,b)=>a.startMin-b.startMin);
   if(!segs.length) return '';
   const total=Math.max(...segs.map(s=>s.endMin))||1;
-  const top=mini?5:16, base=H-1;
+  const top=mini?5:22, base=H-2;
   const lane=(base-top)/4;
   const yOf=l=>top+(3-l)*lane+lane/2;
   const x=m=>(m/total)*W;
-  const sw=mini?2:2.6;
+  const sw=mini?2:3;
   let out='';
+  for(let l=0;l<4;l++) out+=`<path d="M0 ${yOf(l).toFixed(1)}H${W}" stroke="#141619" stroke-width="1"/>`;
   for(const s of segs){
     const l=LVL[s.stage]; if(l===undefined) continue;
     const x1=x(s.startMin), x2=x(s.endMin), y=yOf(l), c=COL[s.stage];
-    out+=`<path d="M${x1.toFixed(1)} ${y.toFixed(1)}H${x2.toFixed(1)}V${base.toFixed(1)}H${x1.toFixed(1)}Z" fill="${c}" opacity=".13"/>`;
+    out+=`<path d="M${x1.toFixed(1)} ${y.toFixed(1)}H${x2.toFixed(1)}V${base.toFixed(1)}H${x1.toFixed(1)}Z" fill="${c}" opacity=".26"/>`;
     out+=`<path d="M${x1.toFixed(1)} ${y.toFixed(1)}H${x2.toFixed(1)}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`;
   }
   for(let i=0;i<segs.length-1;i++){
@@ -164,14 +171,14 @@ function viewNight(){
     ? `نمت <b>${hm(n.asleep)}</b>، ناقصك <b>${gap} دقيقة</b> عن هدفك. الليلة قدّم دخولك عالفراش ${gap} دقيقة، وخلّي نهوضك نفس الوقت.`
     : `نمت <b>${hm(n.asleep)}</b>، وفوق هدفك بـ<b>${-gap} دقيقة</b>. خلّي نهوضك نفس الوقت اليوم.`;
   const row=(id,val,pct)=>`<div class="sr"><span class="n"><i style="background:${COL[id]}"></i>${LBL[id]}</span>
-      <span><span class="v">${val}</span><span class="p">${pct}%</span></span></div>
+      <span class="vv"><span class="v">${val}</span><span class="p">${pct}%</span></span></div>
     <div class="trk"><i style="width:${pct}%;background:${COL[id]}"></i></div>`;
   return `<div class="top"><span class="micro">${k.replace(/-/g,'.')}</span></div>
   <div class="hd">
-    <div><div class="big">${hm(n.asleep)}</div><div class="cap">${key(k)} · ${clock(n.bedAt)} ← ${clock(n.wakeAt)}</div></div>
+    <div><div class="big">${hm(n.asleep)}</div><div class="cap">${key(k)} · من <bdi dir="ltr">${clock(n.bedAt)}</bdi> إلى <bdi dir="ltr">${clock(n.wakeAt)}</bdi></div></div>
     <div class="l"><div class="sc">${n.score}</div><div class="sc2">درجة هواوي</div></div>
   </div>
-  <div class="hy">${hypno(n,340,150,false)}${marks(n)}
+  <div class="hy">${hypno(n,340,196,false)}${marks(n)}
     <div class="legend">
       <b><i style="background:var(--awake)"></i>صحوة</b>
       <b><i style="background:var(--rem)"></i>REM</b>
@@ -186,7 +193,12 @@ function viewNight(){
     ${awake>0?row('awake',hm(awake/60),Math.round(awake/tot*100)):''}
   </div>
   <p class="say">${say}</p>
-  <p class="foot">نبض ${n.extras.hr} · HRV ${n.extras.hrv} · أكسجين ${n.extras.spo2}% · تنفّس ${n.extras.rr} · ${n.segments.length} مرحلة</p>`;
+  <div class="stats">
+    <div><div class="sv">${n.extras.hr}</div><div class="sk">نبض</div></div>
+    <div><div class="sv">${n.extras.hrv}</div><div class="sk">HRV</div></div>
+    <div><div class="sv">${n.extras.spo2}<span class="pc">%</span></div><div class="sk">أكسجين</div></div>
+    <div><div class="sv">${n.extras.rr}</div><div class="sk">تنفّس</div></div>
+  </div>`;
 }
 
 function lastDays(n){
@@ -242,7 +254,7 @@ function viewLog(){
     const n=NIGHTS[k], d=sum(n,'deep'), l=sum(n,'light'), r=sum(n,'rem');
     return `<div class="lr">
       <div class="t"><span class="d">${key(k)}</span><span class="n">${hm(n.asleep)}</span></div>
-      <div class="m"><span>${clock(n.bedAt)} ← ${clock(n.wakeAt)}</span><span>درجة ${n.score}</span></div>
+      <div class="m"><span dir="rtl">من ${clock(n.bedAt)} إلى ${clock(n.wakeAt)}</span><span>درجة ${n.score}</span></div>
       <div class="mini">${hypno(n,340,52,true)}</div>
       <div class="sp"><b><i style="background:var(--deep)"></i>${hm(d/60)}</b><b><i style="background:var(--light)"></i>${hm(l/60)}</b><b><i style="background:var(--rem)"></i>${hm(r/60)}</b></div>
     </div>`;
