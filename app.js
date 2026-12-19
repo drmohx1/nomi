@@ -1,17 +1,17 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=31';
-import * as C from './coach.js?v=31';
-import * as CF from './coachfile.js?v=31';
-import * as H from './huawei.js?v=31';
-import * as O from './ocr.js?v=31';
-import * as N from './notify.js?v=31';
-import * as P from './push.js?v=31';
-import { makeZip } from './zip.js?v=31';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=31';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=31';
-import { scoreNight, scoreExplanation } from './score.js?v=31';
-import { awards, awardsBlock } from './awards.js?v=31';
-import * as Cloud from './cloud.js?v=31';
+import * as S from './store.js?v=32';
+import * as C from './coach.js?v=32';
+import * as CF from './coachfile.js?v=32';
+import * as H from './huawei.js?v=32';
+import * as O from './ocr.js?v=32';
+import * as N from './notify.js?v=32';
+import * as P from './push.js?v=32';
+import { makeZip } from './zip.js?v=32';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=32';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=32';
+import { scoreNight, scoreExplanation } from './score.js?v=32';
+import { awards, awardsBlock } from './awards.js?v=32';
+import * as Cloud from './cloud.js?v=32';
 
 let state = S.load();
 let view = 'home';
@@ -107,7 +107,7 @@ function renderHome() {
   if (state.open) {
     const mins = Math.floor((now - new Date(state.open.bedAt)) / 60000);
     h += `<p class="label">نايم من ${S.hhmm(state.open.bedAt)}</p>
-      <p class="hero" id="openclock">${S.fmtDur(mins / 60)}</p>
+      <p class="hero" id="openclock">${dur(mins / 60)}</p>
       <div class="accentline"></div>
       <div style="margin-top:28px">
         <button class="primary" id="wakeup">صحيت</button>
@@ -116,12 +116,12 @@ function renderHome() {
   } else if (last) {
     const diff = last.asleep - m.target;
     const diffTxt = Math.abs(diff) < 0.05 ? 'مطابق للهدف'
-      : (diff > 0 ? `فوق الهدف بـ${S.fmtDurLong(diff)}` : `تحت الهدف بـ${S.fmtDurLong(-diff)}`);
+      : (diff > 0 ? `فوق الهدف بـ${durL(diff)}` : `تحت الهدف بـ${durL(-diff)}`);
     h += `<p class="label">نوم ${S.dayLabel(last.key)}</p>
       <div class="scoreblock">
         <p class="scorelabel">درجة الليلة</p>
         <p class="score">${score ? ar(score.score) : '—'}</p>
-        <p class="scoresub">نوم <bdi dir="ltr">${S.fmtDur(last.asleep)}</bdi> · الهدف <bdi dir="ltr">${S.fmtDur(m.target)}</bdi> · ${diffTxt}</p>
+        <p class="scoresub">نوم <bdi dir="ltr">${dur(last.asleep)}</bdi> · الهدف <bdi dir="ltr">${dur(m.target)}</bdi> · ${diffTxt}</p>
       </div>
       <div class="accentline"></div>
       ${hypnogram(last) ? `<div class="hypwrap">${hypnogram(last)}</div>
@@ -142,7 +142,7 @@ function renderHome() {
     h += `<p class="label">ما في ليلة مسجّلة بعد</p>
       <p class="hero">—</p>
       <div class="accentline"></div>
-      <p class="small" style="margin-top:12px">هدفك ${S.fmtDur(m.target)} بالليلة</p>
+      <p class="small" style="margin-top:12px">هدفك ${dur(m.target)} بالليلة</p>
       <hr class="hair">
       <button class="primary" id="shot">استيراد سكرين شوت</button>
       <div class="acts">
@@ -406,7 +406,7 @@ function renderLog() {
       const d = C.derive(n);
       return `<div class="rowline" data-key="${n.key}" style="cursor:pointer">
         <span class="k">${S.dayLabel(n.key)}<br>${S.hhmm(n.bedAt)} ← ${S.hhmm(n.wakeAt)}</span>
-        <span class="v">${S.fmtDur(d.asleep)}</span>
+        <span class="v">${dur(d.asleep)}</span>
       </div>`;
     }).join('') + `</div>`;
   }
@@ -435,9 +435,9 @@ function renderWeek() {
 
   if (m.w7.n) {
     h += `<p class="label">متوسط آخر ${S.nightsWord(m.w7.n)}</p>
-      <p class="hero">${S.fmtDur(m.w7.avgAsleep)}</p>
+      <p class="hero">${dur(m.w7.avgAsleep)}</p>
       <div class="accentline"></div>
-      <p class="small" style="margin-top:12px">${m.w7.balance >= 0 ? 'فائض' : 'نقص'} ${S.fmtDurLong(Math.abs(m.w7.balance))} عن هدف ${S.fmtDur(m.target)}</p>`;
+      <p class="small" style="margin-top:12px">${m.w7.balance >= 0 ? 'فائض' : 'نقص'} ${durL(Math.abs(m.w7.balance))} عن هدف ${dur(m.target)}</p>`;
   } else {
     h += `<p class="label">ما في بيانات</p><p class="hero">—</p><div class="accentline"></div>`;
   }
@@ -450,13 +450,13 @@ function renderWeek() {
 
   h += `<hr class="hair">`;
   const row = (k, v) => `<div class="rowline"><span class="k">${k}</span><span class="v">${v}</span></div>`;
-  if (m.w7.n) h += row('متوسط النوم', S.fmtDur(m.w7.avgAsleep));
+  if (m.w7.n) h += row('متوسط النوم', dur(m.w7.avgAsleep));
   if (m.w7.bed && m.w7.n >= 3) {
     h += row('وقت النوم', `${C.clockLabel(m.w7.bed.mean)} ±${ar(Math.round(m.w7.bed.sd))}د`);
     h += row('وقت النهوض', `${C.clockLabel(m.w7.wake.mean)} ±${ar(Math.round(m.w7.wake.sd))}د`);
   }
   if (m.w7.efficiency != null) h += row('كفاءة النوم', `${ar(Math.round(m.w7.efficiency))}٪`);
-  if (m.w14.n >= 7) h += row('رصيد 14 يوم', `${m.w14.balance >= 0 ? '+' : '−'}${S.fmtDurLong(Math.abs(m.w14.balance))}`);
+  if (m.w14.n >= 7) h += row('رصيد 14 يوم', `${m.w14.balance >= 0 ? '+' : '−'}${durL(Math.abs(m.w14.balance))}`);
   h += baselineBlock(state, m, now);
 
   if (w.verdict) {
@@ -497,8 +497,8 @@ function baselineBlock(state, m, now) {
     return `<p class="small" style="margin-top:10px">المدى المعتاد بيظهر لما يكون عندك 3 ليالٍ على الأقل. عندك ${ar(d30.length)}.</p>`;
   }
   const rows = [];
-  const dur = d30.map((n) => n.asleep);
-  rows.push({ k: 'المدة', v: m.w7.n ? S.fmtDur(m.w7.avgAsleep) : '—', r: `${S.fmtDur(Math.min(...dur))} – ${S.fmtDur(Math.max(...dur))}` });
+  const durs = d30.map((n) => n.asleep);
+  rows.push({ k: 'المدة', v: m.w7.n ? dur(m.w7.avgAsleep) : '—', r: `${dur(Math.min(...durs))} – ${dur(Math.max(...durs))}` });
   const bed = circRange(d30.map((n) => n.bedMin).filter((x) => x != null));
   if (bed) rows.push({ k: 'وقت النوم', v: m.w7.bed ? C.clockLabel(modDay(m.w7.bed.mean)) : '—', r: `${C.clockLabel(modDay(bed.lo))} – ${C.clockLabel(modDay(bed.hi))}` });
   const wk = circRange(d30.map((n) => n.wakeMin).filter((x) => x != null));
@@ -536,7 +536,7 @@ function splitLine(night) {
   const a = d.blocks[0], b = d.blocks[1];
   const d1 = (a.wake - a.bed) / 3600e3;
   const d2 = (b.wake - b.bed) / 3600e3;
-  return `<p class="small" style="margin-top:12px">مقسوم على الفجر: ${S.fmtDur(d1)} قبله، ${S.fmtDur(d2)} بعده. الفترة بينهم صحيت فيها للفجر — مش محسوبة على نومك ولا ضدك.</p>`;
+  return `<p class="small" style="margin-top:12px">مقسوم على الفجر: ${dur(d1)} قبله، ${dur(d2)} بعده. الفترة بينهم صحيت فيها للفجر — مش محسوبة على نومك ولا ضدك.</p>`;
 }
 
 function partWords(p) {
@@ -559,6 +559,8 @@ function scoreParts(sc) {
 }
 
 /* ---------------- commitments on the home screen ---------------- */
+const dur = (h) => `<bdi dir="ltr">${S.fmtDur(h)}</bdi>`;
+const durL = (h) => `<bdi dir="ltr">${S.fmtDurLong(h)}</bdi>`;
 const MARKS = { true: '✓', false: '✕' };
 function cmsBlock(state, now, last, m) {
   const defs = CF.commitments();
@@ -573,11 +575,11 @@ function cmsBlock(state, now, last, m) {
   let line = '';
   if (missed.length) {
     const cost = last && last.asleep != null
-      ? `نومك ${S.fmtDur(last.asleep)}، ${last.asleep >= m.target ? `فوق الهدف بـ${S.fmtDurLong(last.asleep - m.target)}` : `تحت الهدف بـ${S.fmtDurLong(m.target - last.asleep)}`}.`
+      ? `نومك ${dur(last.asleep)}، ${last.asleep >= m.target ? `فوق الهدف بـ${durL(last.asleep - m.target)}` : `تحت الهدف بـ${durL(m.target - last.asleep)}`}.`
       : '';
     line = `<p class="small strict">فوّتت ${missed.map(esc).join('، ')}. ${cost}</p>`;
   } else if (list.every((c) => c.last === true) && last && last.asleep != null && last.asleep < m.target - 0.25) {
-    line = `<p class="small strict">الالتزامات محققة. النوم لسا تحت الهدف بـ${S.fmtDurLong(m.target - last.asleep)}.</p>`;
+    line = `<p class="small strict">الالتزامات محققة. النوم لسا تحت الهدف بـ${durL(m.target - last.asleep)}.</p>`;
   }
   return `<hr class="hair"><p class="label">الالتزامات</p><div class="cms">${rows}</div>${line}`;
 }
@@ -618,7 +620,7 @@ function nights_count(st) { return Object.keys(st.nights || {}).length; }
 /* ---------------- dashboard: dense numbers, his own baseline ---------------- */
 function dashVal(kind, v, note) {
   if (v == null) return '—';
-  if (kind === 'dur') return S.fmtDur(v);
+  if (kind === 'dur') return dur(v);
   if (kind === 'pct') return `${ar(Math.round(v))}٪`;
   if (kind === 'min') return `${ar(Math.round(v))}د`;
   return `${ar(Math.round(v))}`;
@@ -629,8 +631,8 @@ function dashHtml(d) {
     <span class="v">${dashVal(r.kind, r.v7, r.note)}</span>
     <span class="v base">${dashVal(r.kind, r.v14, r.note)}</span></div>`).join('');
   const bal = (d.balance7 == null && d.balance14 == null) ? '' : `<div class="drow"><span class="k">الرصيد مقابل الهدف</span>
-    <span class="v">${d.balance7 == null ? '—' : `${d.balance7 >= 0 ? '+' : '−'}${S.fmtDurLong(Math.abs(d.balance7))}`}</span>
-    <span class="v base">${d.balance14 == null ? '—' : `${d.balance14 >= 0 ? '+' : '−'}${S.fmtDurLong(Math.abs(d.balance14))}`}</span></div>`;
+    <span class="v">${d.balance7 == null ? '—' : `${d.balance7 >= 0 ? '+' : '−'}${durL(Math.abs(d.balance7))}`}</span>
+    <span class="v base">${d.balance14 == null ? '—' : `${d.balance14 >= 0 ? '+' : '−'}${durL(Math.abs(d.balance14))}`}</span></div>`;
   let split = '';
   if (d.split && (d.split.deep != null || d.split.rem != null)) {
     const pct = (x) => (x == null ? 0 : x);
@@ -700,7 +702,7 @@ function renderSettings() {
     <p class="label">هدف النوم</p>
     <div class="rowline" style="border-bottom:0">
       <button class="act" id="tminus" style="font-size:22px;color:var(--dim)">−</button>
-      <span class="mid">${S.fmtDur(t)}</span>
+      <span class="mid">${dur(t)}</span>
       <button class="act" id="tplus" style="font-size:22px;color:var(--dim)">+</button>
     </div>
     <p class="small">كل الأرقام بتتقارن بهالهدف. المدى المعتاد ٧–٩ ساعات.</p>
@@ -1064,8 +1066,8 @@ function openImportSheet({ nights, warnings, stats, guessed = [], fileName }) {
     return `<tr>
       <td><input type="checkbox" data-i="${i}" checked style="width:20px;height:20px"></td>
       <td>${S.shortLabel(n.key)}<div class="small">${S.hhmm(n.bedAt)}→${S.hhmm(n.wakeAt)}</div></td>
-      <td>${S.fmtDur(n.asleep)}</td>
-      <td>${n.deep != null ? S.fmtDur(n.deep) : '—'}</td>
+      <td>${dur(n.asleep)}</td>
+      <td>${n.deep != null ? dur(n.deep) : '—'}</td>
       <td>${isNew ? 'جديد' : 'موجود'}</td>
     </tr>`;
   }).join('');
