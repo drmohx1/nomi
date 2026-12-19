@@ -28,7 +28,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 .hd .sc2{font-family:'AR';font-size:11px;color:var(--grey2);margin-top:6px}
 
 /* hypnogram */
-.hy{margin-top:20px}
+.hy{margin-top:10px}
 .hy svg{display:block;width:100%;height:auto}
 .marks{position:relative;height:14px;margin-top:6px;direction:ltr}
 .marks span{position:absolute;top:0;transform:translateX(-50%);font-family:'NUM';font-size:9.5px;letter-spacing:.06em;color:var(--grey2)}
@@ -117,26 +117,30 @@ const LBL={deep:'عميق',light:'خفيف',rem:'REM',awake:'صحوة'};
 const LVL={awake:3,rem:2,light:1,deep:0};
 
 // the night as one continuous shape: a bar per stage segment at its own level,
-// joined by vertical links, so peaks are REM and valleys are deep
+// joined by vertical links, so peaks are REM and valleys are deep. Only the levels
+// this night actually used get lanes, so the shape fills its box.
 function hypno(n, W, H, mini){
   const segs=(n.segments||[]).slice().sort((a,b)=>a.startMin-b.startMin);
   if(!segs.length) return '';
   const total=Math.max(...segs.map(s=>s.endMin))||1;
-  const top=mini?5:18, base=H-4;
-  const lane=(base-top)/4;
-  const yOf=l=>top+(3-l)*lane+lane/2;
+  const used=[...new Set(segs.map(s=>LVL[s.stage]).filter(l=>l!==undefined))].sort((a,b)=>b-a);
+  const lanes=Math.max(2,used.length);
+  const idx=l=>used.indexOf(l);
+  const top=mini?4:8, base=H-4;
+  const lane=(base-top)/lanes;
+  const yOf=l=>top+idx(l)*lane+lane/2;
   const x=m=>(m/total)*W;
-  const bh=lane*(mini?0.62:0.52);
+  const bh=lane*(mini?0.66:0.56);
   const sw=mini?1.6:2;
   let out='';
-  for(let l=0;l<4;l++) out+=`<path d="M0 ${yOf(l).toFixed(1)}H${W}" stroke="#141619" stroke-width="1"/>`;
+  for(let i=0;i<lanes;i++) out+=`<path d="M0 ${(top+i*lane+lane/2).toFixed(1)}H${W}" stroke="#141619" stroke-width="1"/>`;
   for(let i=0;i<segs.length-1;i++){
     const a=segs[i], b=segs[i+1];
     if(Math.abs(b.startMin-a.endMin)>1) continue;
     const la=LVL[a.stage], lb=LVL[b.stage];
     if(la===undefined||lb===undefined||la===lb) continue;
     const cx=x(b.startMin), y1=Math.min(yOf(la),yOf(lb)), y2=Math.max(yOf(la),yOf(lb));
-    out+=`<path d="M${cx.toFixed(1)} ${y1.toFixed(1)}V${y2.toFixed(1)}" stroke="${COL[b.stage]}" stroke-width="${sw}" opacity=".55"/>`;
+    out+=`<path d="M${cx.toFixed(1)} ${y1.toFixed(1)}V${y2.toFixed(1)}" stroke="${COL[b.stage]}" stroke-width="${sw}" opacity=".6"/>`;
   }
   for(const s of segs){
     const l=LVL[s.stage]; if(l===undefined) continue;
