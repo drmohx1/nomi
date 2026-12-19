@@ -1,18 +1,18 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=47';
-import * as C from './coach.js?v=47';
-import * as CF from './coachfile.js?v=47';
-import * as H from './huawei.js?v=47';
-import * as O from './ocr.js?v=47';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=47';
-import * as N from './notify.js?v=47';
-import * as P from './push.js?v=47';
-import { makeZip } from './zip.js?v=47';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=47';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=47';
-import { scoreNight, scoreExplanation } from './score.js?v=47';
-import { awards, awardsBlock } from './awards.js?v=47';
-import * as Cloud from './cloud.js?v=47';
+import * as S from './store.js?v=48';
+import * as C from './coach.js?v=48';
+import * as CF from './coachfile.js?v=48';
+import * as H from './huawei.js?v=48';
+import * as O from './ocr.js?v=48';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=48';
+import * as N from './notify.js?v=48';
+import * as P from './push.js?v=48';
+import { makeZip } from './zip.js?v=48';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=48';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=48';
+import { scoreNight, scoreExplanation } from './score.js?v=48';
+import { awards, awardsBlock } from './awards.js?v=48';
+import * as Cloud from './cloud.js?v=48';
 
 let state = S.load();
 
@@ -39,10 +39,10 @@ async function cloudSync(cb) {
 }
 // nights.json ships with the app and is merged on every load: a night already on the
 // device is kept unless the incoming one is explicitly newer, and nothing is deleted.
-const NIGHTS_URL = './nights.json?v=47';
+const NIGHTS_URL = () => `./nights.json?t=${Date.now()}`;
 async function loadRepoNights() {
   try {
-    const r = await fetch(NIGHTS_URL, { cache: 'no-store' });
+    const r = await fetch(NIGHTS_URL(), { cache: 'no-store' });
     if (!r.ok) return 0;
     const doc = await r.json();
     const incoming = (doc && doc.nights) || {};
