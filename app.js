@@ -1,20 +1,46 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=45';
-import * as C from './coach.js?v=45';
-import * as CF from './coachfile.js?v=45';
-import * as H from './huawei.js?v=45';
-import * as O from './ocr.js?v=45';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=45';
-import * as N from './notify.js?v=45';
-import * as P from './push.js?v=45';
-import { makeZip } from './zip.js?v=45';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=45';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=45';
-import { scoreNight, scoreExplanation } from './score.js?v=45';
-import { awards, awardsBlock } from './awards.js?v=45';
-import * as Cloud from './cloud.js?v=45';
+import * as S from './store.js?v=46';
+import * as C from './coach.js?v=46';
+import * as CF from './coachfile.js?v=46';
+import * as H from './huawei.js?v=46';
+import * as O from './ocr.js?v=46';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=46';
+import * as N from './notify.js?v=46';
+import * as P from './push.js?v=46';
+import { makeZip } from './zip.js?v=46';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=46';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=46';
+import { scoreNight, scoreExplanation } from './score.js?v=46';
+import { awards, awardsBlock } from './awards.js?v=46';
+import * as Cloud from './cloud.js?v=46';
 
 let state = S.load();
+
+// sync: pull once after sign-in, merge into what is on this device, then stay live
+async function cloudSync(cb) {
+  if (!Cloud.enabled()) return;
+  const u = Cloud.currentUser();
+  if (!u) return;
+  try {
+    const remote = await Cloud.pull();
+    if (remote) {
+      const merged = Cloud.mergeStates(state, remote);
+      if (JSON.stringify(merged) !== JSON.stringify(state)) { state = merged; S.save(state); }
+    }
+    await Cloud.push(state);
+    Cloud.subscribe((doc) => {
+      const m = Cloud.mergeStates(state, doc);
+      if (JSON.stringify(m) === JSON.stringify(state)) return;
+      state = m;
+      S.save(state);
+      if (typeof cb === 'function') cb();
+    });
+  } catch (e) { /* offline: the device keeps working */ }
+}
+window.addEventListener('nomi:saved', () => Cloud.pushSoon(state));
+Cloud.onAuth((u) => { if (u) cloudSync(() => render()); });
+Cloud.completeRedirect().then((u) => { if (u) cloudSync(() => render()); });
+
 let view = 'home';
 let tick = null;
 let importBuffer = null;
@@ -721,7 +747,8 @@ function renderSettings() {
       <p class="label">مزامنة</p>
       <p class="small" style="margin:8px 0 12px">بياناتك بتنحفظ بمشروعك أنت. تسجيل الدخول بحسابك بس.</p>
       ${u ? `<div class="rowline"><span class="k">مسجّل</span><span class="v" style="font-size:14px">${esc(u.email || '')}</span></div>
-             <button class="primary" id="c_push">ارفع نسخة</button>
+             <p class="small" style="margin:8px 0 4px">المزامنة شغّالة: كل ليلة بتنحفط عندك بالأول، وبتنرفع لمشروعك بعدها، وبتنزل على أي جهاز تسجّل دخول عليه.</p>
+             <button class="primary" id="c_push">ارفع الآن</button>
              <button class="quiet" id="c_signout">سجّل خروج</button>`
           : `<button class="primary" id="c_signin">سجّل دخول بجوجل</button>`}
     </div>`;
@@ -807,8 +834,13 @@ function renderSettings() {
   on('r_on', () => { N.setReminders(state, { on: !r.on }); S.save(state); renderSettings(); });
   const sIn = document.getElementById('c_signin');
   if (sIn) sIn.addEventListener('click', async () => {
-    try { await Cloud.signIn(); render(); flash('تم الدخول'); }
-    catch (e) { flash('ما زبط الدخول'); }
+    try {
+      const u = await Cloud.signIn();
+      if (!u) return; // redirect sign-in is leaving the page
+      await cloudSync(() => render());
+      render();
+      flash('تم الدخول وانزلت لياليك');
+    } catch (e) { flash('ما زبط الدخول'); }
   });
   const sOut = document.getElementById('c_signout');
   if (sOut) sOut.addEventListener('click', async () => { await Cloud.signOut(); render(); });

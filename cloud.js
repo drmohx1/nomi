@@ -1,14 +1,19 @@
-// cloud.js — optional sync to HIS OWN Firebase project.
-// Nothing here runs unless a project config is present in cloud-config.js.
-// Data stays in localStorage; the cloud copy is a mirror, scoped to his uid.
+// cloud.js — optional sync to HIS OWN Firebase project (Spark plan, no billing).
+// Nothing here runs unless cloud-config.js carries a project config. localStorage
+// stays the source of truth on the device; the cloud copy is a mirror under his uid,
+// and two devices merge night by night instead of overwriting each other.
 let cfg = null;
-try { cfg = (await import('./cloud-config.js')).default; } catch (e) { cfg = null; }
+try { cfg = (await import('./cloud-config.js?v=46')).default; } catch (e) { cfg = null; }
 
 let fb = null;
 let user = null;
 let db = null;
+let unsubDoc = null;
+let pushTimer = null;
+let lastPush = null;
 
 export const enabled = () => !!(cfg && cfg.apiKey && cfg.projectId);
+export const currentUser = () => user;
 
 export async function ready() {
   if (!enabled()) return null;
@@ -23,38 +28,119 @@ export async function ready() {
   return fb;
 }
 
+const docRef = () => fb.dbMod.doc(db, 'users', user.uid, 'data', 'main');
+
+// popup first; iOS Safari blocks popups often enough that redirect is the fallback
 export async function signIn() {
   const f = await ready();
   if (!f) throw new Error('no-config');
   const provider = new f.authMod.GoogleAuthProvider();
-  const res = await f.authMod.signInWithPopup(f.auth, provider);
-  user = res.user;
-  return user;
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    const res = await f.authMod.signInWithPopup(f.auth, provider);
+    user = res.user;
+    return user;
+  } catch (e) {
+    await f.authMod.signInWithRedirect(f.auth, provider);
+    return null;
+  }
+}
+
+// returns the user when the page came back from a redirect sign-in
+export async function completeRedirect() {
+  const f = await ready();
+  if (!f) return null;
+  try {
+    const res = await f.authMod.getRedirectResult(f.auth);
+    if (res && res.user) { user = res.user; return user; }
+  } catch (e) { /* nothing to finish */ }
+  return null;
+}
+
+export function onAuth(cb) {
+  if (!enabled()) return;
+  ready().then((f) => {
+    if (!f) return;
+    f.authMod.onAuthStateChanged(f.auth, (u) => { user = u || null; cb(user); });
+  });
 }
 
 export async function signOut() {
   const f = await ready();
   if (!f) return;
+  if (unsubDoc) { unsubDoc(); unsubDoc = null; }
   await f.authMod.signOut(f.auth);
   user = null;
-}
-
-export function currentUser() {
-  return user;
 }
 
 export async function pull() {
   const f = await ready();
   if (!f || !user) return null;
-  const ref = f.dbMod.doc(db, 'users', user.uid, 'data', 'main');
-  const snap = await f.dbMod.getDoc(ref);
+  const snap = await f.dbMod.getDoc(docRef());
   return snap.exists() ? snap.data() : null;
 }
 
 export async function push(state) {
   const f = await ready();
   if (!f || !user) return false;
-  const ref = f.dbMod.doc(db, 'users', user.uid, 'data', 'main');
-  await f.dbMod.setDoc(ref, { ...JSON.parse(JSON.stringify(state)), updatedAt: new Date().toISOString() }, { merge: true });
+  const body = JSON.parse(JSON.stringify(state));
+  body.updatedAt = new Date().toISOString();
+  await f.dbMod.setDoc(docRef(), body, { merge: false });
+  lastPush = body.updatedAt;
   return true;
+}
+
+// a save on this device lands in the cloud once, shortly after, and never in a storm
+export function pushSoon(state) {
+  if (!enabled() || !user) return;
+  if (pushTimer) clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => { pushTimer = null; push(state).catch(() => {}); }, 1200);
+}
+
+export function subscribe(cb) {
+  if (!enabled()) return;
+  ready().then((f) => {
+    if (!f || !user) return;
+    if (unsubDoc) unsubDoc();
+    unsubDoc = f.dbMod.onSnapshot(docRef(), (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (data.updatedAt && data.updatedAt === lastPush) return; // our own echo
+      cb(data);
+    }, () => {});
+  });
+}
+
+export const lastPushAt = () => lastPush;
+
+// two copies of the same app: nights and journal union by key, newest entry wins,
+// and nothing he wrote on one device is thrown away by the other
+export function mergeStates(local, remote) {
+  if (!remote) return local;
+  const out = { ...local };
+  const newer = (a, b) => {
+    const ta = a && (a.savedAt || a.updatedAt) ? new Date(a.savedAt || a.updatedAt).getTime() : 0;
+    const tb = b && (b.savedAt || b.updatedAt) ? new Date(b.savedAt || b.updatedAt).getTime() : 0;
+    return tb > ta ? b : a;
+  };
+  const nights = { ...(remote.nights || {}) };
+  for (const k of Object.keys(local.nights || {})) {
+    nights[k] = nights[k] ? newer(local.nights[k], nights[k]) : local.nights[k];
+  }
+  out.nights = nights;
+
+  const journal = { ...(remote.journal || {}) };
+  for (const k of Object.keys(local.journal || {})) {
+    journal[k] = journal[k] ? newer(local.journal[k], journal[k]) : local.journal[k];
+  }
+  out.journal = journal;
+
+  const remoteNewer = remote.updatedAt && (!local.updatedAt || new Date(remote.updatedAt) > new Date(local.updatedAt));
+  out.target = remoteNewer && remote.target != null ? remote.target : local.target;
+  out.fajr = remoteNewer && remote.fajr ? remote.fajr : local.fajr;
+  out.settings = { ...(local.settings || {}), ...(remote.settings || {}), ...(local.settings || {}) };
+  out.dayStart = local.dayStart != null ? local.dayStart : remote.dayStart;
+  out.imports = local.imports || remote.imports || [];
+  out.open = local.open || null;
+  return out;
 }

@@ -27,6 +27,7 @@ export function load() {
 
 export function save(state) {
   localStorage.setItem(KEY, JSON.stringify(state));
+  try { window.dispatchEvent(new CustomEvent('nomi:saved')); } catch (e) { /* no window in tests */ }
   return state;
 }
 
@@ -157,6 +158,7 @@ export function putNight(state, night, oldKey = null) {
   night.key = key;
   if (oldKey && oldKey !== key) delete state.nights[oldKey];
   const prev = state.nights[key];
+  night.savedAt = new Date().toISOString();
   state.nights[key] = { ...prev, ...night };
   if (state.open && new Date(night.wakeAt) >= new Date(state.open.bedAt)) state.open = null;
   return state.nights[key];

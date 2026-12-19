@@ -1,0 +1,13 @@
+// firestore.rules — paste this in Firebase console → Firestore → Rules.
+// One owner: a signed-in user may only ever read and write their own document.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/data/{doc} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
