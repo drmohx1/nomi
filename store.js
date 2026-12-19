@@ -13,12 +13,32 @@ export const DEFAULTS = () => ({
   settings: { warnHoursBeforeBed: 6 }
 });
 
+// a night belongs to the local date he woke, not to whatever key it was stored under.
+// One repair at load: a key that disagrees with its own wakeAt is moved, never duplicated.
+function rekeyNights(state) {
+  const nights = state.nights || {};
+  for (const k of Object.keys(nights)) {
+    const n = nights[k];
+    if (!n || !n.wakeAt) continue;
+    const d = new Date(n.wakeAt);
+    if (isNaN(d)) continue;
+    const want = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    if (want === k) continue;
+    if (nights[want]) { delete nights[k]; continue; }
+    nights[want] = { ...n, key: want };
+    delete nights[k];
+  }
+  state.nights = nights;
+  return state;
+}
+
 export function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULTS();
     const d = JSON.parse(raw);
-    return { ...DEFAULTS(), ...d, settings: { ...DEFAULTS().settings, ...(d.settings || {}) } };
+    const state = { ...DEFAULTS(), ...d, settings: { ...DEFAULTS().settings, ...(d.settings || {}) } };
+    return rekeyNights(state);
   } catch (e) {
     console.error('load failed', e);
     return DEFAULTS();
