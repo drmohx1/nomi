@@ -43,7 +43,10 @@ export function derive(n) {
   if (asleep == null && inBed != null) asleep = inBed - (n.latency || 0);
   if (asleep != null && asleep < 0) asleep = 0;
   let efficiency = n.efficiency;
-  if (efficiency == null && asleep != null && inBed) efficiency = (asleep / inBed) * 100;
+  // a screenshot gives bed and wake as the sleep window, so asleep/inBed is 100% by
+  // construction there. Efficiency is only real when time in bed was measured.
+  const inBedMeasured = n.source !== 'screenshot';
+  if (efficiency == null && inBedMeasured && asleep != null && inBed) efficiency = (asleep / inBed) * 100;
   if (efficiency != null && (efficiency < 20 || efficiency > 100)) efficiency = null;
 
   return {

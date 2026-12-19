@@ -57,7 +57,7 @@ export function scoreNight(state, night, defs, now = new Date()) {
   const parts = [
     { id: 'duration', label: 'المدة مقابل هدفك', weight: W_DUR, value: durationPart(d.asleep, target), note: `${fmtDur(d.asleep)} من ${fmtDur(target)}` },
     { id: 'commitments', label: 'الالتزامات', weight: W_CM, value: cmPart, note: known ? `${met} من ${known}` : 'ما في بيانات' },
-    { id: 'continuity', label: 'استمرارية النوم', weight: W_EFF, value: continuityPart(d.efficiency), note: d.efficiency != null ? `${Math.round(d.efficiency)}% كفاءة` : 'ما في بيانات' },
+    { id: 'continuity', label: 'استمرارية النوم', weight: W_EFF, value: continuityPart(d.efficiency), note: d.efficiency != null ? `${Math.round(d.efficiency)}% كفاءة` : 'وقت الفراش مش مقاس' },
     { id: 'stages', label: 'توزيع المراحل', weight: W_STAGE, value: stagePart(night.segments), note: night.segments ? 'من الرسم' : 'ما في تفصيل مراحل' },
   ];
 
@@ -77,7 +77,7 @@ export function scoreExplanation() {
     'الرقم من أربع حزم، وكل حزمة بتوزن:',
     '45% المدة مقابل هدفك — كredit كامل عند الهدف، وينقص ربع لكل ساعة بعد.',
     '25% الالتزامات اللي حققتها هالليلة.',
-    '20% استمرارية النوم (الكفاءة، والفترة بين البلوكين مش محسوبة).',
+    '20% استمرارية النوم (الكفاءة، والفترة بين البلوكين مش محسوبة). بتنحسب بس لما يكون وقت الفراش مقاس — سكرين شوت هواوي بيعطي وقت النوم مش وقت الفراش.',
     '10% توزيع المراحل، وبتنحسب بس إذا في تفصيل مراحل.',
     'إذا حزمة بلا بيانات بتنشال من الحساب وبيتوزع وزنها عالباقي.',
   ].join(' ');
