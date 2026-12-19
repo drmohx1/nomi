@@ -1,16 +1,16 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js';
-import * as C from './coach.js';
-import * as CF from './coachfile.js';
-import * as H from './huawei.js';
-import * as O from './ocr.js';
-import * as N from './notify.js';
-import * as P from './push.js';
-import { makeZip } from './zip.js';
-import { lineChart, nightsSeries, chartCaption } from './chart.js';
-import { hypnogram, stageBlock, totalsOf } from './hypno.js';
-import { scoreNight, scoreExplanation } from './score.js';
-import * as Cloud from './cloud.js';
+import * as S from './store.js?v=27';
+import * as C from './coach.js?v=27';
+import * as CF from './coachfile.js?v=27';
+import * as H from './huawei.js?v=27';
+import * as O from './ocr.js?v=27';
+import * as N from './notify.js?v=27';
+import * as P from './push.js?v=27';
+import { makeZip } from './zip.js?v=27';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=27';
+import { hypnogram, stageBlock, totalsOf } from './hypno.js?v=27';
+import { scoreNight, scoreExplanation } from './score.js?v=27';
+import * as Cloud from './cloud.js?v=27';
 
 let state = S.load();
 let view = 'home';
