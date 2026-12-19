@@ -1,18 +1,18 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=52';
-import * as C from './coach.js?v=52';
-import * as CF from './coachfile.js?v=52';
-import * as H from './huawei.js?v=52';
-import * as O from './ocr.js?v=52';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=52';
-import * as N from './notify.js?v=52';
-import * as P from './push.js?v=52';
-import { makeZip } from './zip.js?v=52';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=52';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=52';
-import { scoreNight, scoreExplanation } from './score.js?v=52';
-import { awards, awardsBlock } from './awards.js?v=52';
-import * as Cloud from './cloud.js?v=52';
+import * as S from './store.js?v=53';
+import * as C from './coach.js?v=53';
+import * as CF from './coachfile.js?v=53';
+import * as H from './huawei.js?v=53';
+import * as O from './ocr.js?v=53';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=53';
+import * as N from './notify.js?v=53';
+import * as P from './push.js?v=53';
+import { makeZip } from './zip.js?v=53';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=53';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=53';
+import { scoreNight, scoreExplanation } from './score.js?v=53';
+import { awards, awardsBlock } from './awards.js?v=53';
+import * as Cloud from './cloud.js?v=53';
 
 let state = S.load();
 
@@ -145,6 +145,11 @@ function renderHome() {
   const homeRead = ce ? (ce.read || ce.analysis || '') : '';
   const series14 = nightsSeries(state, 14, now);
   const score = last ? scoreNight(state, last, CF.commitments(), now) : null;
+  // a night the watch scored carries the watch's own number. Our model never
+  // stands beside it: one night, one score, and the source named.
+  const srcScore = last && last.sourceScore != null ? last.sourceScore
+    : (last && last.score != null && last.source ? last.score : null);
+  const srcName = last && last.source === 'huawei' ? 'هواوي' : (last && last.source ? 'المصدر' : '');
 
   let h = head(false);
 
@@ -170,8 +175,8 @@ function renderHome() {
       : (diff > 0 ? `فوق الهدف بـ${durL(diff)}` : `تحت الهدف بـ${durL(-diff)}`);
     h += `<p class="label">نوم ${S.dayLabel(last.key)}</p>
       <div class="scoreblock">
-        <p class="scorelabel">درجة الليلة</p>
-        <p class="score">${score ? ar(score.score) : '—'}</p>
+        <p class="scorelabel">درجة الليلة${srcScore != null ? ` · ${srcName}` : ''}</p>
+        <p class="score">${srcScore != null ? ar(srcScore) : (score ? ar(score.score) : '—')}</p>
         <p class="scoresub">نوم <bdi dir="ltr">${dur(last.asleep)}</bdi> · الهدف <bdi dir="ltr">${dur(m.target)}</bdi> · ${diffTxt}</p>
       </div>
       <div class="accentline"></div>
@@ -179,7 +184,7 @@ function renderHome() {
       ${axisMarks(last)}
       <div class="hypaxis" dir="ltr"><span>${S.hhmm(last.bedAt)}</span><span>${S.hhmm(last.wakeAt)}</span></div>` : ''}
       ${stageBlock(last)}
-      ${score ? scoreParts(score) : ''}
+      ${srcScore == null && score ? scoreParts(score) : ''}
       ${splitLine(last)}
       ${cmsBlock(state, now, last, m)}
       ${homeRead ? `<hr class="hair"><p class="body">${esc(homeRead)}</p>` : ''}
