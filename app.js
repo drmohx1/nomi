@@ -1,0 +1,1018 @@
+// app.js — UI. One number owns each screen. Data and OCR stay on the device.
+import * as S from './store.js';
+import * as C from './coach.js';
+import * as CF from './coachfile.js';
+import * as H from './huawei.js';
+import * as O from './ocr.js';
+import * as N from './notify.js';
+import * as P from './push.js';
+import { makeZip } from './zip.js';
+
+let state = S.load();
+let view = 'home';
+let tick = null;
+let importBuffer = null;
+let reminder = null;
+
+const app = document.getElementById('app');
+const nav = document.getElementById('nav');
+const ar = S.ar;
+const pad = S.pad;
+
+const NAV = [
+  ['home', 'الليلة'],
+  ['log', 'السجل'],
+  ['week', 'الأسبوع'],
+];
+const FEEL = ['سيء', 'ضعيف', 'مقبول', 'جيد', 'ممتاز'];
+
+function renderNav() {
+  nav.innerHTML = NAV.map(([id, label]) =>
+    `<button data-nav="${id}" class="${view === id ? 'on' : ''}">${label}</button>`
+  ).join('');
+}
+
+function render() {
+  renderNav();
+  if (view === 'home') renderHome();
+  else if (view === 'log') renderLog();
+  else if (view === 'week') renderWeek();
+  else renderSettings();
+}
+
+nav.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-nav]');
+  if (!b) return;
+  view = b.dataset.nav;
+  render();
+  window.scrollTo(0, 0);
+});
+
+function flash(msg) {
+  const d = document.createElement('div');
+  d.className = 'flash';
+  d.textContent = msg;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function pushPlan() {
+  const m = C.metrics(state, new Date());
+  return P.planFromState(state, m.w7.bed ? m.w7.bed.mean : null, m.w7.wake ? m.w7.wake.mean : null);
+}
+function syncPushIfOn() {
+  if (state.settings && state.settings.push && state.settings.push.enabled) {
+    P.syncPush(state, pushPlan()).catch(() => {});
+  }
+}
+
+const todayKey = (now = new Date()) =>
+  `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+function head(showBack) {
+  return `<div class="head">
+    <span class="date">نومي</span>
+    ${showBack ? '<button class="act" id="back">رجوع</button>' : '<button class="act" id="goset">الإعدادات</button>'}
+  </div>`;
+}
+
+/* ---------------- home ---------------- */
+function renderHome() {
+  const now = new Date();
+  const m = C.metrics(state, now);
+  const last = m.last;
+  const ce = last ? CF.night(last.key) : null;
+  const homeRead = ce ? (ce.read || ce.analysis || '') : '';
+
+  let h = head(false);
+
+  if (reminder) {
+    h += `<p class="label" style="color:var(--accent)">${esc(reminder.title)}</p>
+      <p class="body" style="margin:6px 0 12px">${esc(reminder.body)}</p>
+      <button class="quiet" id="dismissRem" style="padding:0 0 18px;text-align:start">تم</button>
+      <hr class="hair">`;
+  }
+
+  if (state.open) {
+    const mins = Math.floor((now - new Date(state.open.bedAt)) / 60000);
+    h += `<p class="label">نايم من ${S.hhmm(state.open.bedAt)}</p>
+      <p class="hero" id="openclock">${S.fmtDur(mins / 60)}</p>
+      <div class="accentline"></div>
+      <div style="margin-top:28px">
+        <button class="primary" id="wakeup">صحيت</button>
+        <button class="quiet" id="cancelopen">إلغاء</button>
+      </div>`;
+  } else if (last) {
+    const diff = last.asleep - m.target;
+    const diffTxt = Math.abs(diff) < 0.05 ? 'مطابق للهدف'
+      : (diff > 0 ? `فوق الهدف بـ${S.fmtDurLong(diff)}` : `تحت الهدف بـ${S.fmtDurLong(-diff)}`);
+    h += `<p class="label">نوم ${S.dayLabel(last.key)}</p>
+      <p class="hero">${S.fmtDur(last.asleep)}</p>
+      <div class="accentline"></div>
+      ${splitLine(last)}
+      <p class="small" style="margin-top:12px">الهدف ${S.fmtDur(m.target)} · ${diffTxt}</p>
+      ${cmsBlock(state, now, last, m)}
+      ${homeRead ? `<hr class="hair"><p class="body">${esc(homeRead)}</p>` : ''}
+      <hr class="hair">
+      <button class="primary" id="sleepnow">بنام هلق</button>
+      <div class="acts">
+        <button class="act2" id="addnight"><span>سجّل ليلة</span><span class="chev">‹</span></button>
+        <button class="act2" id="shot"><span>استيراد سكرين شوت</span><span class="chev">‹</span></button>
+      </div>`;
+  } else {
+    h += `<p class="label">ما في ليلة مسجّلة بعد</p>
+      <p class="hero">—</p>
+      <div class="accentline"></div>
+      <p class="small" style="margin-top:12px">هدفك ${S.fmtDur(m.target)} بالليلة</p>
+      <hr class="hair">
+      <button class="primary" id="shot">استيراد سكرين شوت</button>
+      <div class="acts">
+        <button class="act2" id="addnight"><span>سجّل ليلة</span><span class="chev">‹</span></button>
+      </div>
+      <button class="quiet" id="sleepnow">بنام هلق</button>`;
+  }
+
+
+  app.innerHTML = h;
+
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+  on('goset', () => { view = 'set'; render(); window.scrollTo(0, 0); });
+  on('sleepnow', () => {
+    state.open = { bedAt: new Date().toISOString() };
+    S.save(state);
+    syncPushIfOn();
+    render();
+    flash('سجّلت بداية النوم');
+  });
+  on('cancelopen', () => { state.open = null; S.save(state); render(); });
+  on('wakeup', () => openLogSheet({ fromOpen: true }));
+  on('addnight', () => openLogSheet({}));
+  on('shot', () => { view = 'set'; render(); setTimeout(() => { const el = document.getElementById('f_shot'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); });
+  on('dismissRem', () => { N.markFired(state, reminder.kind); S.save(state); reminder = null; render(); });
+
+  if (tick) clearInterval(tick);
+  if (state.open) {
+    tick = setInterval(() => {
+      const el = document.getElementById('openclock');
+      if (!el) return clearInterval(tick);
+      const mins = Math.floor((Date.now() - new Date(state.open.bedAt)) / 60000);
+      el.textContent = S.fmtDur(mins / 60);
+    }, 30000);
+  }
+}
+
+/* ---------------- log sheet ---------------- */
+function openLogSheet({ fromOpen = false, editKey = null } = {}) {
+  const prevNights = S.sortedNights(state);
+  const prev = prevNights.length ? prevNights[prevNights.length - 1] : null;
+  const editing = editKey ? state.nights[editKey] : null;
+  const now = new Date();
+  let dateKey = editing ? editing.key : S.sleepDayKey(now.toISOString(), state.dayStart);
+  const defBed = editing ? S.hhmm24(editing.bedAt) : (fromOpen && state.open ? S.hhmm24(state.open.bedAt) : (prev ? S.hhmm24(prev.bedAt) : '23:30'));
+  const defWake = editing ? S.hhmm24(editing.wakeAt) : S.hhmm24(now);
+
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  sheet.innerHTML = `<div class="in">
+    <h2>${editing ? 'تعديل الليلة' : 'سجّل الليلة'}</h2>
+
+    <div class="field">
+      <span class="label">تاريخ النهوض</span>
+      <div class="datepick">
+        <button id="dprev" aria-label="اليوم السابق">‹</button>
+        <span class="d" id="dlabel">${S.dayLabel(dateKey)}</span>
+        <button id="dnext" aria-label="اليوم التالي">›</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">نمت الساعة</span>
+      <input type="time" id="f_bed" value="${defBed}">
+    </div>
+
+    <div class="field">
+      <span class="label">صحيت الساعة</span>
+      <input type="time" id="f_wake" value="${defWake}">
+    </div>
+
+    <div class="field">
+      <span class="label">كيف حسيت</span>
+      <div class="feel" id="f_feel">
+        ${FEEL.map((f, i) => `<button class="${editing && editing.felt === i + 1 ? 'on' : ''}" data-v="${i + 1}">${f}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">الليلة مقسومة على الفجر</span>
+      <div class="chips" id="f_split">
+        <button data-v="0" class="${editing && Array.isArray(editing.blocks) && editing.blocks.length > 1 ? '' : 'on'}">لأ</button>
+        <button data-v="1" class="${editing && Array.isArray(editing.blocks) && editing.blocks.length > 1 ? 'on' : ''}">إيه</button>
+      </div>
+    </div>
+    <div id="f_splitbox" style="display:${editing && Array.isArray(editing.blocks) && editing.blocks.length > 1 ? 'block' : 'none'}">
+      <div class="field">
+        <span class="label">وقت الفجر</span>
+        <input type="time" id="f_fajr" value="${editing && editing.fajrAt ? S.hhmm24(editing.fajrAt) : (state.fajr || '05:00')}">
+      </div>
+      <div class="field">
+        <span class="label">رجعت نمت الساعة</span>
+        <input type="time" id="f_bed2" value="${editing && editing.blocks && editing.blocks[1] ? S.hhmm24(editing.blocks[1].bedAt) : '07:00'}">
+      </div>
+      <div class="field">
+        <span class="label">صحيت تاني الساعة</span>
+        <input type="time" id="f_wake2" value="${editing && editing.blocks && editing.blocks[1] ? S.hhmm24(editing.blocks[1].wakeAt) : '10:00'}">
+      </div>
+    </div>
+
+    <details>
+      <summary>كافئين وشاشة (اختياري)</summary>
+      <div class="field" style="margin-top:16px">
+        <span class="label">كافئين آخر النهار (أكواب)</span>
+        <div class="chips" id="f_caf">
+          ${[0, 1, 2, 3, 4].map((n) => `<button class="${((editing && editing.caffeineCups) || 0) === n ? 'on' : ''}" data-v="${n}">${n === 4 ? '٤+' : ar(n)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">آخر كافيين الساعة</span>
+        <input type="time" id="f_cafat" value="${editing && editing.caffeineAt ? S.hhmm24(editing.caffeineAt) : '17:00'}">
+      </div>
+      <div class="field">
+        <span class="label">ضوء بأول ساعة بعد النهوض</span>
+        <div class="chips" id="f_light">
+          <button class="${editing && editing.light1h === true ? 'on' : ''}" data-v="1">إيه</button>
+          <button class="${editing && editing.light1h === false ? 'on' : ''}" data-v="0">لأ</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">شاشة قبل النوم (دقائق)</span>
+        <div class="chips" id="f_scr">
+          ${[0, 15, 30, 60].map((n) => `<button class="${((editing && editing.screenMin) || 0) === n ? 'on' : ''}" data-v="${n}">${n === 60 ? '٦٠+' : ar(n)}</button>`).join('')}
+        </div>
+      </div>
+    </details>
+
+    <div style="margin-top:26px">
+      <button class="primary" id="f_save">حفظ</button>
+      ${editing ? '<button class="quiet" id="f_del">احذف الليلة</button>' : ''}
+      <button class="quiet" id="f_cancel">إلغاء</button>
+    </div>
+  </div>`;
+
+  document.body.appendChild(sheet);
+  const q = (id) => sheet.querySelector('#' + id);
+  let felt = editing ? editing.felt || null : null;
+  let caf = (editing && editing.caffeineCups) || 0;
+  let scr = (editing && editing.screenMin) || 0;
+  let light1h = editing && editing.light1h != null ? editing.light1h : null;
+  let splitOn = !!(editing && Array.isArray(editing.blocks) && editing.blocks.length > 1);
+
+  const close = () => sheet.remove();
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+  q('f_cancel').addEventListener('click', close);
+  q('dprev').addEventListener('click', () => {
+    const [y, mo, d] = dateKey.split('-').map(Number);
+    const nd = new Date(y, mo - 1, d - 1);
+    dateKey = todayKey(nd);
+    q('dlabel').textContent = S.dayLabel(dateKey);
+  });
+  q('dnext').addEventListener('click', () => {
+    const [y, mo, d] = dateKey.split('-').map(Number);
+    const nd = new Date(y, mo - 1, d + 1);
+    dateKey = todayKey(nd);
+    q('dlabel').textContent = S.dayLabel(dateKey);
+  });
+  q('f_feel').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (!b) return;
+    felt = +b.dataset.v;
+    q('f_feel').querySelectorAll('button').forEach((c) => c.classList.toggle('on', +c.dataset.v === felt));
+  });
+  q('f_caf').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (!b) return;
+    caf = +b.dataset.v;
+    q('f_caf').querySelectorAll('button').forEach((c) => c.classList.toggle('on', +c.dataset.v === caf));
+  });
+  q('f_split').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (!b) return;
+    splitOn = b.dataset.v === '1';
+    q('f_split').querySelectorAll('button').forEach((c) => c.classList.toggle('on', (c.dataset.v === '1') === splitOn));
+    q('f_splitbox').style.display = splitOn ? 'block' : 'none';
+  });
+  q('f_light').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (!b) return;
+    light1h = b.dataset.v === '1';
+    q('f_light').querySelectorAll('button').forEach((c) => c.classList.toggle('on', (c.dataset.v === '1') === light1h));
+  });
+  q('f_scr').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (!b) return;
+    scr = +b.dataset.v;
+    q('f_scr').querySelectorAll('button').forEach((c) => c.classList.toggle('on', +c.dataset.v === scr));
+  });
+
+  q('f_save').addEventListener('click', () => {
+    const bedClock = q('f_bed').value;
+    const wakeClock = q('f_wake').value;
+    if (!bedClock || !wakeClock) return flash('حدّد وقت النوم والنهوض');
+    const { bed, wake } = S.resolvePair(bedClock, wakeClock, dateKey);
+    if (wake - bed > 26 * 3600e3) return flash('المدة طويلة كتير، راجع الأوقات');
+    let cafAtISO = null;
+    if (caf) {
+      let t = S.atClock(dateKey, q('f_cafat').value || '17:00');
+      if (t > wake) t = new Date(t.getTime() - 24 * 3600e3);
+      cafAtISO = t.toISOString();
+    }
+    let blocks = null;
+    let fajrISO = null;
+    if (splitOn) {
+      const bed2c = q('f_bed2').value || '07:00';
+      const wake2c = q('f_wake2').value || '10:00';
+      const fajrC = q('f_fajr').value || state.fajr || '05:00';
+      let bed2 = S.atClock(dateKey, bed2c);
+      let wake2 = S.atClock(dateKey, wake2c);
+      if (bed2 <= wake) bed2 = new Date(bed2.getTime() + 24 * 3600e3);
+      if (wake2 <= bed2) wake2 = new Date(wake2.getTime() + 24 * 3600e3);
+      let fajrAt = S.atClock(dateKey, fajrC);
+      if (fajrAt < wake) fajrAt = new Date(fajrAt.getTime() + 24 * 3600e3);
+      if (wake2 - bed > 30 * 3600e3) return flash('المدة طويلة كتير، راجع الأوقات');
+      blocks = [
+        { bedAt: bed.toISOString(), wakeAt: wake.toISOString() },
+        { bedAt: bed2.toISOString(), wakeAt: wake2.toISOString() },
+      ];
+      fajrISO = fajrAt.toISOString();
+      state.fajr = fajrC;
+    }
+    const rec = {
+      bedAt: bed.toISOString(),
+      wakeAt: blocks ? blocks[1].wakeAt : wake.toISOString(),
+      blocks,
+      fajrAt: fajrISO,
+      felt: felt || null,
+      caffeineCups: caf || null,
+      caffeineAt: cafAtISO,
+      screenMin: scr || null,
+      light1h: light1h,
+      source: editing ? editing.source : 'manual',
+    };
+    S.putNight(state, rec, editKey || null);
+    S.save(state);
+    syncPushIfOn();
+    close();
+    render();
+    flash('انحفظ');
+  });
+
+  if (editing) {
+    q('f_del').addEventListener('click', () => {
+      S.deleteNight(state, editKey);
+      S.save(state);
+      close();
+      render();
+      flash('انحذفت');
+    });
+  }
+}
+
+/* ---------------- log ---------------- */
+function renderLog() {
+  const nights = S.sortedNights(state).reverse();
+  let h = head(true) + journalBlock();
+  if (!nights.length) {
+    h += `<p class="body" style="margin-top:18px;color:var(--dim)">ما في سجلات بعد.</p>`;
+  } else {
+    h += `<div style="margin-top:10px">` + nights.map((n) => {
+      const d = C.derive(n);
+      return `<div class="rowline" data-key="${n.key}" style="cursor:pointer">
+        <span class="k">${S.dayLabel(n.key)}<br>${S.hhmm(n.bedAt)} ← ${S.hhmm(n.wakeAt)}</span>
+        <span class="v">${S.fmtDur(d.asleep)}</span>
+      </div>`;
+    }).join('') + `</div>`;
+  }
+  h += `<div style="margin-top:26px"><button class="primary" id="addnight">سجّل ليلة</button></div>`;
+  app.innerHTML = h;
+  document.getElementById('addnight').addEventListener('click', () => openLogSheet({}));
+  app.querySelectorAll('.rowline').forEach((el) => el.addEventListener('click', () => openLogSheet({ editKey: el.dataset.key })));
+  bindJournal();
+}
+
+/* ---------------- week ---------------- */
+function renderWeek() {
+  const now = new Date();
+  const m = C.metrics(state, now);
+  const w = C.weeklySummary(state, now);
+  const strip = C.strip(state, 7, now).reverse();
+  const dash = C.dashboard(state, now);
+  const wk = CF.weekInWindow(strip.map((x) => x.key));
+  let ceW = null;
+  for (const k of strip.map((x) => x.key).reverse()) { const e = CF.night(k); if (e) { ceW = e; break; } }
+  const ach = C.achievements(state, now);
+  const vals = strip.map((s) => s.asleep).filter((v) => v != null);
+  const hi = Math.max(m.target, ...vals, 1) * 1.06;
+  const lo = vals.length ? Math.min(...vals) : 0;
+  const base = Math.max(0, lo - Math.max(0.6, (hi - lo) * 0.35));
+  const yPos = (v) => Math.max(8, Math.min(100, ((v - base) / (hi - base)) * 100));
+  const lastKey = strip.length ? strip[strip.length - 1].key : null;
+
+  let h = head(true);
+
+  if (m.w7.n) {
+    h += `<p class="label">متوسط آخر ${S.nightsWord(m.w7.n)}</p>
+      <p class="hero">${S.fmtDur(m.w7.avgAsleep)}</p>
+      <div class="accentline"></div>
+      <p class="small" style="margin-top:12px">${m.w7.balance >= 0 ? 'فائض' : 'نقص'} ${S.fmtDurLong(Math.abs(m.w7.balance))} عن هدف ${S.fmtDur(m.target)}</p>`;
+  } else {
+    h += `<p class="label">ما في بيانات</p><p class="hero">—</p><div class="accentline"></div>`;
+  }
+
+  // seven bars, one hairline at the target
+  h += `<div class="strip">
+    <div class="tline" style="bottom:${yPos(m.target)}%"></div>
+    ${strip.map((s) => {
+      if (!s.asleep) return `<div class="b none"></div>`;
+      const isLast = s.key === lastKey;
+      const cls = isLast ? 'now' : (s.asleep >= m.target - 0.25 ? 'hit' : 'miss');
+      return `<div class="b ${cls}" style="height:${yPos(s.asleep)}%"></div>`;
+    }).join('')}
+  </div>
+  <div class="stripx">${strip.map((s) => `<span>${S.shortLabel(s.key)}</span>`).join('')}</div>`;
+
+  h += `<hr class="hair">`;
+  const row = (k, v) => `<div class="rowline"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  if (m.w7.n) h += row('متوسط النوم', S.fmtDur(m.w7.avgAsleep));
+  if (m.w7.bed && m.w7.n >= 3) {
+    h += row('وقت النوم', `${C.clockLabel(m.w7.bed.mean)} ±${ar(Math.round(m.w7.bed.sd))}د`);
+    h += row('وقت النهوض', `${C.clockLabel(m.w7.wake.mean)} ±${ar(Math.round(m.w7.wake.sd))}د`);
+  }
+  if (m.w7.efficiency != null) h += row('كفاءة النوم', `${ar(Math.round(m.w7.efficiency))}٪`);
+  if (m.w14.n >= 7) h += row('رصيد 14 يوم', `${m.w14.balance >= 0 ? '+' : '−'}${S.fmtDurLong(Math.abs(m.w14.balance))}`);
+
+  if (w.verdict) {
+    h += `<hr class="hair"><p class="body">${esc(w.verdict.text)}</p>`;
+  }
+
+  if (wk && wk.summary) h += `<hr class="hair"><p class="body">${esc(wk.summary)}</p>`;
+  if (ceW && ceW.analysis) h += `<hr class="hair"><p class="body">${esc(ceW.analysis)}</p>`;
+  if (ceW && Array.isArray(ceW.problems) && ceW.problems.length) {
+    h += `<hr class="hair"><p class="label" style="margin-bottom:4px">مشاكل وحلول</p>`;
+    h += ceW.problems.map((p) => `<div class="problem">
+      <h3>${esc(p.name || '')}</h3>
+      ${p.detail ? `<p>${esc(p.detail)}</p>` : ''}
+      ${p.fix ? `<p class="fix">${esc(p.fix)}</p>` : ''}
+    </div>`).join('');
+  }
+  h += `<hr class="hair">${cmsWeek(state, now)}`;
+  h += `<hr class="hair">${dashHtml(dash)}`;
+
+  const earned = ach.filter((a) => a.earnedAt).length;
+  h += `<hr class="hair"><p class="label" style="margin-bottom:10px">الإنجازات ${ar(earned)}/${ar(ach.length)}</p>
+    <div class="ach">${ach.map((a) => `<div>
+      <p class="t ${a.earnedAt ? 'on' : ''}">${esc(a.title)}</p>
+      <p class="s">${a.earnedAt ? S.shortLabel(a.earnedAt) : `${ar(a.progress.cur)}/${ar(a.progress.need)}`}</p>
+    </div>`).join('')}</div>`;
+
+  h += `<p class="small" style="margin-top:26px">أرقام من سجلاتك. التطبيق بيعدّ ويقارن، وما بيعطي تشخيص ولا علاج.</p>`;
+  app.innerHTML = h;
+}
+
+function splitLine(night) {
+  if (!night) return '';
+  const d = C.derive(night);
+  if (!d.split) return '';
+  const a = d.blocks[0], b = d.blocks[1];
+  const d1 = (a.wake - a.bed) / 3600e3;
+  const d2 = (b.wake - b.bed) / 3600e3;
+  return `<p class="small" style="margin-top:12px">مقسوم على الفجر: ${S.fmtDur(d1)} قبله، ${S.fmtDur(d2)} بعده. الفترة بينهم صحيت فيها للفجر — مش محسوبة على نومك ولا ضدك.</p>`;
+}
+
+/* ---------------- commitments on the home screen ---------------- */
+const MARKS = { true: '✓', false: '✕' };
+function cmsBlock(state, now, last, m) {
+  const defs = CF.commitments();
+  if (!defs.length) return '';
+  const list = C.commitments(state, defs, now);
+  const rows = list.map((c) => `<div class="cm">
+    <span class="t">${esc(c.label)}</span>
+    <span class="m ${c.last === true ? 'on' : c.last === false ? 'off' : ''}">${c.last === true ? MARKS.true : c.last === false ? MARKS.false : '—'}</span>
+    <span class="s">${c.streak ? `${ar(c.streak)} ${c.streak === 1 ? 'ليلة' : 'ليالٍ'}` : '—'}</span>
+  </div>`).join('');
+  const missed = list.filter((c) => c.last === false).map((c) => c.label);
+  let line = '';
+  if (missed.length) {
+    const cost = last && last.asleep != null
+      ? `نومك ${S.fmtDur(last.asleep)}، ${last.asleep >= m.target ? `فوق الهدف بـ${S.fmtDurLong(last.asleep - m.target)}` : `تحت الهدف بـ${S.fmtDurLong(m.target - last.asleep)}`}.`
+      : '';
+    line = `<p class="small strict">فوّتت ${missed.map(esc).join('، ')}. ${cost}</p>`;
+  } else if (list.every((c) => c.last === true) && last && last.asleep != null && last.asleep < m.target - 0.25) {
+    line = `<p class="small strict">الالتزامات محققة. النوم لسا تحت الهدف بـ${S.fmtDurLong(m.target - last.asleep)}.</p>`;
+  }
+  return `<hr class="hair"><p class="label">الالتزامات</p><div class="cms">${rows}</div>${line}`;
+}
+function cmsWeek(state, now) {
+  const defs = CF.commitments();
+  if (!defs.length) return '';
+  const list = C.commitments(state, defs, now);
+  const dots = (c) => c.week.map((v) => `<i class="${v === true ? 'on' : v === false ? 'off' : ''}"></i>`).join('');
+  return `<p class="label" style="margin-bottom:10px">الالتزامات · آخر 7 ليالٍ</p>
+    <div class="cwk">${list.map((c) => `<div class="cw"><span class="t">${esc(c.label)}</span><span class="d">${dots(c)}</span></div>`).join('')}</div>`;
+}
+
+/* ---------------- journal: his words, today editable, older read-only ---------------- */
+function journalBlock() {
+  const today = todayKey();
+  const e = (state.journal && state.journal[today]) || { done: '', improve: '', more: '' };
+  const past = Object.keys(state.journal || {}).filter((k) => k !== today).sort().reverse();
+  const rows = past.map((k) => {
+    const j = state.journal[k];
+    return `<div class="jrow"><span class="jd">${S.dayLabel(k)}</span>
+      ${j.done ? `<p class="body">${esc(j.done)}</p>` : ''}
+      ${j.improve ? `<p class="small">${esc(j.improve)}</p>` : ''}
+      ${j.more ? `<p class="small">${esc(j.more)}</p>` : ''}</div>`;
+  }).join('');
+  return `<p class="label">اليوم</p>
+    <div class="field"><span class="label">شو خلّصت</span>
+      <textarea id="j_done" rows="2">${esc(e.done || '')}</textarea></div>
+    <div class="field"><span class="label">شو لازم أحسّن بحالي</span>
+      <textarea id="j_imp" rows="2">${esc(e.improve || '')}</textarea></div>
+    <div class="field"><span class="label">زيادة (اختياري)</span>
+      <textarea id="j_more" rows="2">${esc(e.more || '')}</textarea></div>
+    <button class="quiet" id="j_save" style="padding:0 0 6px;text-align:start">احفظ</button>
+    ${past.length ? `<hr class="hair"><p class="label">قبل</p>${rows}` : ''}
+    <hr class="hair"><p class="label">${S.nightsWord(nights_count(state))} مسجّلة</p>`;
+}
+function nights_count(st) { return Object.keys(st.nights || {}).length; }
+
+/* ---------------- dashboard: dense numbers, his own baseline ---------------- */
+function dashVal(kind, v, note) {
+  if (v == null) return '—';
+  if (kind === 'dur') return S.fmtDur(v);
+  if (kind === 'pct') return `${ar(Math.round(v))}٪`;
+  if (kind === 'min') return `${ar(Math.round(v))}د`;
+  return `${ar(Math.round(v))}`;
+}
+function dashHtml(d) {
+  const head = `<div class="dhead"><span></span><span>7 ليالٍ</span><span>14 ليلة</span></div>`;
+  const rows = d.rows.map((r) => `<div class="drow"><span class="k">${esc(r.label)}${r.note ? ` <span class="u">${esc(r.note)}</span>` : ''}</span>
+    <span class="v">${dashVal(r.kind, r.v7, r.note)}</span>
+    <span class="v base">${dashVal(r.kind, r.v14, r.note)}</span></div>`).join('');
+  const bal = (d.balance7 == null && d.balance14 == null) ? '' : `<div class="drow"><span class="k">الرصيد مقابل الهدف</span>
+    <span class="v">${d.balance7 == null ? '—' : `${d.balance7 >= 0 ? '+' : '−'}${S.fmtDurLong(Math.abs(d.balance7))}`}</span>
+    <span class="v base">${d.balance14 == null ? '—' : `${d.balance14 >= 0 ? '+' : '−'}${S.fmtDurLong(Math.abs(d.balance14))}`}</span></div>`;
+  let split = '';
+  if (d.split && (d.split.deep != null || d.split.rem != null)) {
+    const pct = (x) => (x == null ? 0 : x);
+    split = `<div class="split">
+      <div class="sbar">
+        <i class="deep" style="width:${pct(d.split.deep)}%"></i>
+        <i class="light" style="width:${pct(d.split.light)}%"></i>
+        <i class="rem" style="width:${pct(d.split.rem)}%"></i>
+      </div>
+      <div class="sleg">
+        <span><i class="deep"></i>عميق ${d.split.deep == null ? '—' : `${ar(Math.round(d.split.deep))}٪`}</span>
+        <span><i class="light"></i>خفيف ${d.split.light == null ? '—' : `${ar(Math.round(d.split.light))}٪`}</span>
+        <span><i class="rem"></i>REM ${d.split.rem == null ? '—' : `${ar(Math.round(d.split.rem))}٪`}</span>
+      </div>
+    </div>`;
+  }
+  const foot = `<p class="small" style="margin-top:12px">${ar(d.n7)} من آخر 7 ليالٍ · ${ar(d.n14)} من آخر 14. العمود الثاني هو خطّ أساسك، مش رقم عام.</p>`;
+  return `<p class="label" style="margin-bottom:10px">الأرقام</p><div class="dash">${head}${rows}${bal}</div>${split}${foot}`;
+}
+
+function bindJournal() {
+  const b = document.getElementById('j_save');
+  if (!b) return;
+  b.addEventListener('click', () => {
+    const today = todayKey();
+    state.journal = state.journal || {};
+    const done = document.getElementById('j_done').value.trim();
+    const improve = document.getElementById('j_imp').value.trim();
+    const more = document.getElementById('j_more').value.trim();
+    if (!done && !improve && !more) { delete state.journal[today]; }
+    else state.journal[today] = { done, improve, more, updatedAt: new Date().toISOString() };
+    S.save(state);
+    flash('انحفظ');
+    renderLog();
+  });
+}
+
+/* ---------------- settings ---------------- */
+function renderSettings() {
+  const t = +state.target;
+  const r = N.reminderState(state);
+  const pushOn = !!(state.settings && state.settings.push && state.settings.push.enabled);
+  const plan = pushPlan();
+  const clockOf = (mins) => {
+    const x = ((Math.round(mins) % 1440) + 1440) % 1440;
+    return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+  };
+
+  let h = head(true) + `<p class="label">الإعدادات</p>`;
+
+  h += `<hr class="hair"><div id="f_shot">
+    <p class="label">سكرين شوت من هواوي</p>
+    <p class="small" style="margin:8px 0 14px">ارفع صورة شاشة النوم. بتنقرأ على جوالك — ما بتروح عالنت. راجع كل رقم قبل الحفظ.</p>
+    <input type="file" id="s_file" accept="image/*">
+    <div style="margin-top:14px"><button class="primary" id="s_read">اقرأ الصورة</button></div>
+  </div>`;
+
+  h += `<hr class="hair"><div>
+    <p class="label">ملف هواوي (ZIP أو JSON)</p>
+    <input type="file" id="f_file" accept=".zip,.json,.csv,application/zip,application/json" style="margin-top:12px">
+    <div class="field" style="margin-top:14px"><span class="label">الباسوورد (إذا الملف مشفّر)</span>
+      <input type="password" id="f_pw" autocomplete="off" style="font-size:19px"></div>
+    <button class="primary" id="f_read">اقرأ الملف</button>
+  </div>`;
+
+  h += `<hr class="hair"><div>
+    <p class="label">هدف النوم</p>
+    <div class="rowline" style="border-bottom:0">
+      <button class="act" id="tminus" style="font-size:22px;color:var(--dim)">−</button>
+      <span class="mid">${S.fmtDur(t)}</span>
+      <button class="act" id="tplus" style="font-size:22px;color:var(--dim)">+</button>
+    </div>
+    <p class="small">كل الأرقام بتتقارن بهالهدف. المدى المعتاد ٧–٩ ساعات.</p>
+  </div>`;
+
+  h += `<hr class="hair"><div>
+    <p class="label">وقت الفجر</p>
+    <div class="rowline" style="border-bottom:0">
+      <input type="time" id="f_fajrset" value="${state.fajr || '05:00'}" style="font-size:22px;font-variant-numeric:tabular-nums;background:transparent;border:0;color:inherit;font-family:inherit">
+    </div>
+    <p class="small">الفجر بيتحرك عالفصول. عدّله هون لما يفرق، والليلة المقسومة عليه بتنحسب كتلة وحدة بلا ما تنقسم على يومين.</p>
+  </div>`;
+
+  h += `<hr class="hair"><div>
+    <p class="label">بداية اليوم</p>
+    <div class="rowline" style="border-bottom:0">
+      <button class="act" id="dminus" style="font-size:22px;color:var(--dim)">−</button>
+      <span class="mid">${ar(state.dayStart)}:00</span>
+      <button class="act" id="dplus" style="font-size:22px;color:var(--dim)">+</button>
+    </div>
+    <p class="small">كل نومة بتنحسب على اليوم اللي صحيت فيه، وأي ساعة قبل هالحد بتنحسب على اليوم اللي قبله — النومة بتضل ليلة وحدة مهما كان وقت نهايتها.</p>
+  </div>`;
+
+  h += `<hr class="hair"><div>
+    <p class="label">إشعارات</p>
+    <p class="small" style="margin:8px 0 6px">إشعار حقيقي بيوصل والتطبيق مسكّر: تنبيه قبل نومك، وسطر الصبح عن ليلتك.</p>
+    ${P.isIOS() && !P.isStandalone() ? `<p class="small" style="color:var(--accent)">على iPhone: أضف التطبيق عالشاشة الرئيسية أول، وبعدها افتحه من الأيقونة وشغّل الإشعارات.</p>` : ''}
+    ${pushOn
+      ? `<div class="rowline"><span class="k">تنبيه النوم</span><span class="v">${ar(clockOf(plan.eveningAt))}</span></div>
+         <div class="rowline"><span class="k">تنبيه الصبح</span><span class="v">${ar(clockOf(plan.morningAt))}</span></div>
+         <div style="margin-top:18px"><button class="primary" id="p_test">إشعار تجريبي</button>
+         <button class="quiet" id="p_off">إيقاف الإشعارات</button></div>`
+      : `<div style="margin-top:14px"><button class="primary" id="p_on">تشغيل الإشعارات</button></div>`}
+    <div class="rowline"><span class="k">وقت تنبيه النوم</span>
+      <input type="time" id="r_eve_at" value="${clockOf(plan.eveningAt)}" style="width:120px;text-align:end"></div>
+    <div class="rowline"><span class="k">وقت تنبيه الصبح</span>
+      <input type="time" id="r_mor_at" value="${clockOf(plan.morningAt)}" style="width:120px;text-align:end"></div>
+    <p class="hint" id="p_state"></p>
+    <div class="rowline" style="margin-top:8px"><span class="k">تذكير داخل التطبيق</span>
+      <button class="chips" style="padding:0"><span class="${r.on ? 'on' : ''}" id="r_on" style="padding:8px 14px;border:1px solid var(--hair);color:${r.on ? 'var(--ink)' : 'var(--dim)'}">${r.on ? 'مفعّل' : 'مطفأ'}</span></button></div>
+  </div>`;
+
+  h += `<hr class="hair"><div>
+    <p class="label">بياناتي</p>
+    <button class="quiet" id="exp" style="text-align:start;padding:14px 0">صدّر نسخة (JSON)</button>
+    <button class="quiet" id="expcsv" style="text-align:start;padding:14px 0">صدّر جدول (CSV)</button>
+    <input type="file" id="f_backup" accept=".json" style="margin-top:8px">
+    <button class="quiet" id="impbackup" style="text-align:start;padding:14px 0">استورد نسخة احتياطية</button>
+    <button class="quiet" id="wipe" style="text-align:start;padding:14px 0;color:var(--dim)">امسح كل البيانات</button>
+  </div>`;
+
+  if (state.imports.length) {
+    h += `<hr class="hair"><p class="label">آخر استيراد</p>` + state.imports.slice(-3).reverse().map((i) =>
+      `<p class="small">${esc(i.file)} — ${ar(i.added)} جديد، ${ar(i.updated)} محدّث</p>`).join('');
+  }
+
+  h += `<hr class="hair"><p class="small">نومي بيسجّل نومك ويحسب منه المدة مقابل هدفك، الرصيد، انتظام التوقيت، وكفاءة النوم لما البيانات بتسمح. كل شي على جوالك. التطبيق لتتبع العادات فقط — ما بيعطي تشخيص ولا بيعالج، وما بيغني عن رأي مختص.</p>`;
+
+  app.innerHTML = h;
+
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+  on('back', () => { view = 'home'; render(); window.scrollTo(0, 0); });
+  on('tminus', () => { state.target = Math.max(4, +(state.target - 0.25).toFixed(2)); S.save(state); renderSettings(); });
+  on('tplus', () => { state.target = Math.min(12, +(state.target + 0.25).toFixed(2)); S.save(state); renderSettings(); });
+  on('r_on', () => { N.setReminders(state, { on: !r.on }); S.save(state); renderSettings(); });
+  const fj = document.getElementById('f_fajrset');
+  if (fj) fj.addEventListener('change', () => { state.fajr = fj.value || '05:00'; S.save(state); flash('انحفظ'); });
+  on('dminus', () => { state.dayStart = Math.max(0, (state.dayStart || 4) - 1); S.save(state); renderSettings(); });
+  on('dplus', () => { state.dayStart = Math.min(12, (state.dayStart || 4) + 1); S.save(state); renderSettings(); });
+  const eveInput = document.getElementById('r_eve_at');
+  if (eveInput) eveInput.addEventListener('change', () => {
+    N.setReminders(state, { eveningAt: eveInput.value }); S.save(state); syncPushIfOn();
+  });
+  const morInput = document.getElementById('r_mor_at');
+  if (morInput) morInput.addEventListener('change', () => {
+    N.setReminders(state, { morningAt: morInput.value }); S.save(state); syncPushIfOn();
+  });
+
+  on('p_on', async () => {
+    const st = document.getElementById('p_state');
+    if (st) st.textContent = 'عم بشغّل...';
+    const res = await P.enablePush(state, pushPlan());
+    if (res.ok) {
+      state.settings = state.settings || {};
+      state.settings.push = { enabled: true, at: new Date().toISOString() };
+      S.save(state);
+      renderSettings();
+      flash('الإشعارات شغالة');
+    } else {
+      if (st) st.textContent = res.reason || 'ما زبط';
+    }
+  });
+  on('p_off', async () => {
+    await P.disablePush();
+    state.settings.push = { enabled: false };
+    S.save(state);
+    renderSettings();
+  });
+  on('p_test', async () => {
+    const st = document.getElementById('p_state');
+    if (st) st.textContent = 'عم ابعت...';
+    const res = await P.testPush();
+    if (st) st.textContent = res.ok ? 'انبعت — إذا ما وصل، راجع إعدادات الإشعارات بالنظام.' : `ما انبعت (${res.status || ''})`;
+  });
+
+  on('s_read', async () => {
+    const file = document.getElementById('s_file').files[0];
+    if (!file) return flash('اختار صورة أول');
+    const btn = document.getElementById('s_read');
+    btn.disabled = true;
+    btn.textContent = 'تجهيز محرك القراءة...';
+    O.setProgress((m) => {
+      if (m.status === 'recognizing text') btn.textContent = `قراءة ${Math.round((m.progress || 0) * 100)}٪`;
+    });
+    try {
+      const { text, confidence } = await O.recognize(file);
+      const parsed = O.parseSleepScreen(text);
+      openScreenshotSheet(parsed, confidence, file.name);
+    } catch (e) {
+      flash('ما قدرت أقرأ الصورة: ' + ((e && e.message) || e));
+    }
+    btn.disabled = false;
+    btn.textContent = 'اقرأ الصورة';
+  });
+
+  on('f_read', async () => {
+    const file = document.getElementById('f_file').files[0];
+    if (!file) return flash('اختار ملف أول');
+    const pw = document.getElementById('f_pw').value || null;
+    const btn = document.getElementById('f_read');
+    btn.disabled = true; btn.textContent = 'عم بقرأ...';
+    try {
+      const { entries, warnings } = await H.collectTexts(file, pw);
+      if (!entries.length) {
+        btn.disabled = false; btn.textContent = 'اقرأ الملف';
+        return openImportSheet({ nights: [], warnings: warnings.concat(['ما لقيت ولا ملف JSON/CSV داخل الملف']), stats: { entries: 0 }, fileName: file.name });
+      }
+      const res = H.parseSleep(entries, state.dayStart);
+      openImportSheet({ ...res, warnings: warnings.concat(res.warnings), fileName: file.name });
+    } catch (e) {
+      flash(String((e && e.message) || e));
+    }
+    btn.disabled = false; btn.textContent = 'اقرأ الملف';
+  });
+
+  on('exp', () => downloadZip());
+  on('expcsv', () => downloadCSV());
+  on('impbackup', async () => {
+    const f = document.getElementById('f_backup').files[0];
+    if (!f) return flash('اختار ملف');
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data || !data.nights) throw new Error('الملف مش نسخة نومي');
+      const n = Object.keys(data.nights).length;
+      state.nights = { ...state.nights, ...data.nights };
+      if (data.target) state.target = data.target;
+      S.save(state);
+      render();
+      flash(`انستوردت ${S.nightsWord(n)}`);
+    } catch (e) { flash('الملف ما انقرأ'); }
+  });
+  on('wipe', () => {
+    if (!confirm('متأكد؟ بينمسح كل شي من هالجهاز.')) return;
+    if (!confirm('تأكيد تاني: كل الليالي والإعدادات بتنمسح نهائياً.')) return;
+    localStorage.removeItem('sleepcoach_v1');
+    state = S.load();
+    render();
+    flash('انمسح');
+  });
+}
+
+async function downloadZip() {
+  const day = todayKey();
+  const payload = { app: 'sleepcoach', exportedAt: new Date().toISOString(), ...state };
+  const files = [
+    { name: `nomi-backup-${day}.json`, text: JSON.stringify(payload, null, 2) },
+    { name: `nomi-log-${day}.csv`, text: csvText() },
+    { name: 'readme.txt', text: 'نومي — نسخة احتياطية: JSON كامل + جدول CSV. استورد الـJSON من الإعدادات ليرجع كل شي.' },
+  ];
+  const blob = await makeZip(files, day);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `nomi-${day}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  flash('نزّلت نسخة مضغوطة');
+}
+
+function downloadJSON() {
+  const payload = { app: 'sleepcoach', exportedAt: new Date().toISOString(), ...state };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `sleep-backup-${todayKey()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  flash('نزّلت النسخة');
+}
+
+function csvText() {
+  const rows = [['date', 'bed', 'wake', 'asleep_h', 'in_bed_h', 'deep_h', 'rem_h', 'efficiency', 'felt', 'caffeine_cups', 'screen_min', 'source']];
+  S.sortedNights(state).forEach((n) => {
+    const d = C.derive(n);
+    rows.push([n.key, S.hhmm(n.bedAt), S.hhmm(n.wakeAt), d.asleep ?? '', d.inBed ?? '', n.deep ?? '', n.rem ?? '',
+      d.efficiency != null ? Math.round(d.efficiency) : '', n.felt ?? '', n.caffeineCups ?? '', n.screenMin ?? '', n.source || 'manual']);
+  });
+  return '\ufeff' + rows.map((r) => r.join(',')).join('\n');
+}
+
+function downloadCSV() {
+  const csv = csvText();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `sleep-log-${todayKey()}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------------- screenshot preview ---------------- */
+function openScreenshotSheet(parsed, ocrConf, fileName) {
+  const f = parsed.fields || {};
+  const get = (k) => (f[k] ? f[k].value : null);
+  const conf = (k) => (f[k] ? f[k].conf : null);
+  const note = (k) => {
+    const c = conf(k);
+    if (c === 'high') return '';
+    if (c === 'med') return '<span class="label" style="color:var(--accent)"> · تأكد منها</span>';
+    return '<span class="label" style="color:var(--accent)"> · اكتبها من الصورة</span>';
+  };
+  const toClock = (mins) => (mins == null ? '' : `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`);
+  const pref = (k) => (conf(k) === 'high' || conf(k) === 'med' ? get(k) : null);
+  let dateKey = todayKey();
+
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  sheet.innerHTML = `<div class="in">
+    <h2>شو فهمت من الصورة</h2>
+    <p class="small">${esc(fileName || '')} · ثقة القراءة ${ar(Math.round(ocrConf || 0))}٪. راجع كل رقم — النوم بالغلط بيفسد كل الحساب بعده.</p>
+
+    <div class="field" style="margin-top:20px">
+      <span class="label">تاريخ النهوض</span>
+      <div class="datepick"><button id="dprev">‹</button><span class="d" id="dlabel">${S.dayLabel(dateKey)}</span><button id="dnext">›</button></div>
+    </div>
+    <div class="field"><span class="label">نمت${note('bed')}</span><input type="time" id="o_bed" value="${toClock(pref('bed'))}"></div>
+    <div class="field"><span class="label">صحيت${note('wake')}</span><input type="time" id="o_wake" value="${toClock(pref('wake'))}"></div>
+    <div class="field"><span class="label">إجمالي النوم (ساعات)${note('total')}</span><input type="number" step="0.05" min="0" max="24" id="o_total" value="${pref('total') != null ? pref('total').toFixed(2) : ''}" placeholder="7.45"></div>
+    <div class="field"><span class="label">نوم عميق (ساعات)${note('deep')}</span><input type="number" step="0.05" min="0" max="24" id="o_deep" value="${pref('deep') != null ? pref('deep').toFixed(2) : ''}"></div>
+    <div class="field"><span class="label">REM (ساعات)${note('rem')}</span><input type="number" step="0.05" min="0" max="24" id="o_rem" value="${pref('rem') != null ? pref('rem').toFixed(2) : ''}"></div>
+    <div class="field"><span class="label">درجة النوم${note('score')}</span><input type="number" step="1" min="0" max="100" id="o_score" value="${pref('score') != null ? Math.round(pref('score')) : ''}"></div>
+
+    ${parsed.extras && Object.keys(parsed.extras).length ? `<div class="rowline"><span class="k">مقروء كمان</span><span class="v" style="font-size:14px;color:var(--dim)">${
+      [parsed.extras.hr != null ? `نبض ${ar(parsed.extras.hr)}` : '', parsed.extras.hrv != null ? `HRV ${ar(parsed.extras.hrv)}` : '',
+       parsed.extras.spo2 != null ? `SpO2 ${ar(parsed.extras.spo2)}٪` : '', parsed.extras.rr != null ? `تنفس ${ar(parsed.extras.rr)}` : '',
+       parsed.extras.wokeCount != null ? `صحوات ${ar(parsed.extras.wokeCount)}` : ''].filter(Boolean).join(' · ')}</span></div>` : ''}
+
+    ${parsed.notes && parsed.notes.length ? `<ul class="clean">${parsed.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    <details><summary>نص القراءة الخام</summary><div class="quote">${esc(parsed.text || '')}</div></details>
+
+    <div style="margin-top:24px">
+      <button class="primary" id="o_save">احفظ الليلة</button>
+      <button class="quiet" id="o_cancel">إلغاء</button>
+    </div>
+  </div>`;
+  document.body.appendChild(sheet);
+  const q = (id) => sheet.querySelector('#' + id);
+  const close = () => sheet.remove();
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+  q('o_cancel').addEventListener('click', close);
+  q('dprev').addEventListener('click', () => {
+    const [y, mo, d] = dateKey.split('-').map(Number);
+    dateKey = todayKey(new Date(y, mo - 1, d - 1));
+    q('dlabel').textContent = S.dayLabel(dateKey);
+  });
+  q('dnext').addEventListener('click', () => {
+    const [y, mo, d] = dateKey.split('-').map(Number);
+    dateKey = todayKey(new Date(y, mo - 1, d + 1));
+    q('dlabel').textContent = S.dayLabel(dateKey);
+  });
+
+  q('o_save').addEventListener('click', () => {
+    const bed = q('o_bed').value, wake = q('o_wake').value;
+    if (!bed || !wake) return flash('لازم وقت النوم والنهوض');
+    const bedMins = +bed.split(':')[0] * 60 + +bed.split(':')[1];
+    const wakeMins = +wake.split(':')[0] * 60 + +wake.split(':')[1];
+    if (bedMins === wakeMins) return flash('الوقتين نفس الشي');
+    const total = q('o_total').value ? +q('o_total').value : null;
+    const deep = q('o_deep').value ? +q('o_deep').value : null;
+    const rem = q('o_rem').value ? +q('o_rem').value : null;
+    const score = q('o_score').value ? +q('o_score').value : null;
+    const night = O.nightFromFields({ dateKey, bedMins, wakeMins, asleepH: total, deepH: deep, remH: rem, score, extras: parsed.extras });
+    if (total != null && total > night.inBed + 0.01) return flash('إجمالي النوم أكبر من وقت الفراش — راجع القيم');
+    S.putNight(state, night);
+    S.save(state);
+    syncPushIfOn();
+    close();
+    render();
+    flash('انحفظت الليلة');
+  });
+}
+
+/* ---------------- huawei preview ---------------- */
+function openImportSheet({ nights, warnings, stats, guessed = [], fileName }) {
+  importBuffer = nights || [];
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  const existing = importBuffer.filter((n) => state.nights[n.key]).length;
+  const rows = importBuffer.map((n, i) => {
+    const isNew = !state.nights[n.key];
+    return `<tr>
+      <td><input type="checkbox" data-i="${i}" checked style="width:20px;height:20px"></td>
+      <td>${S.shortLabel(n.key)}<div class="small">${S.hhmm(n.bedAt)}→${S.hhmm(n.wakeAt)}</div></td>
+      <td>${S.fmtDur(n.asleep)}</td>
+      <td>${n.deep != null ? S.fmtDur(n.deep) : '—'}</td>
+      <td>${isNew ? 'جديد' : 'موجود'}</td>
+    </tr>`;
+  }).join('');
+
+  sheet.innerHTML = `<div class="in">
+    <h2>${S.nightsWord(importBuffer.length)} من الملف</h2>
+    <p class="small">${esc(fileName || '')} · ${ar(stats.objectsScanned || 0)} سجل مقروء</p>
+    ${importBuffer.length ? `<table style="margin-top:16px">
+      <thead><tr><th></th><th>الليلة</th><th>نوم</th><th>عميق</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <p class="small" style="margin-top:12px">${ar(existing)} موجودة عندك — بتنحفظ ملاحظاتك وبتتحدث الأوقات من الملف.</p>`
+    : `<p class="body" style="margin-top:16px">ما لقيت ولا سجل نوم في الملف.</p>`}
+    ${warnings.length ? `<details><summary>ملاحظات القراءة (${ar(warnings.length)})</summary><div class="quote">${warnings.slice(0, 30).map((w) => esc(w)).join('\n')}</div></details>` : ''}
+    ${guessed.length ? `<details><summary>حقول بتقدير (${ar(guessed.length)})</summary><div class="quote">${guessed.map((g) => esc(g)).join('\n')}</div></details>` : ''}
+    <div style="margin-top:22px">
+      ${importBuffer.length ? '<button class="primary" id="i_save">استورد المحدد</button>' : ''}
+      <button class="quiet" id="i_cancel">إلغاء</button>
+    </div>
+  </div>`;
+  document.body.appendChild(sheet);
+  sheet.querySelector('#i_cancel').addEventListener('click', () => sheet.remove());
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.remove(); });
+  const saveBtn = sheet.querySelector('#i_save');
+  if (saveBtn) saveBtn.addEventListener('click', () => {
+    const picked = [...sheet.querySelectorAll('input[type=checkbox]')].filter((c) => c.checked).map((c) => importBuffer[+c.dataset.i]);
+    if (!picked.length) return flash('ما في شي محدد');
+    let added = 0, updated = 0;
+    for (const n of picked) {
+      const rec = {
+        bedAt: n.bedAt, wakeAt: n.wakeAt, asleep: n.asleep, inBed: n.inBed,
+        deep: n.deep, rem: n.rem, awake: n.awake, latency: n.latency,
+        efficiency: n.efficiency, score: n.score, episodes: n.episodes,
+        napCount: n.napCount, source: 'huawei', sourcePath: n.sourcePath, notes: n.notes,
+      };
+      if (state.nights[n.key]) { Object.assign(state.nights[n.key], rec); updated++; }
+      else { state.nights[n.key] = { ...rec, key: n.key }; added++; }
+    }
+    state.imports.push({ at: new Date().toISOString(), file: fileName || '', added, updated, guessed: guessed.slice(0, 20) });
+    S.save(state);
+    syncPushIfOn();
+    sheet.remove();
+    render();
+    flash(`انستورد: ${ar(added)} جديد، ${ar(updated)} محدّث`);
+  });
+}
+
+/* ---------------- reminders ---------------- */
+function checkReminder() {
+  const d = N.due(state);
+  if (d) {
+    reminder = d;
+    if (view === 'home') render();
+    N.systemNotify(d.title, d.body);
+  }
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'back') { view = 'home'; render(); window.scrollTo(0, 0); }
+});
+
+render();
+CF.loadCoach().then(() => render());
+checkReminder();
+setInterval(checkReminder, 5 * 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminder(); });
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

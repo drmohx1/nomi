@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "updated": "2026-12-19",
+  "commitments": [
+    { "id": "wake", "label": "نهوض بنفس الوقت", "kind": "wake_stable", "within": 30 },
+    { "id": "light", "label": "ضوء أول ساعة", "kind": "light_1h" },
+    { "id": "caffeine", "label": "كافئين قبل 8 ساعات من النوم", "kind": "caffeine_cutoff", "hours": 8 }
+  ],
+  "nights": {},
+  "weeks": {}
+}
