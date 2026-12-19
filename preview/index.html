@@ -29,7 +29,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui)}
 .coach b{font-weight:500;color:#fff}
 .fact{font-size:13px;color:var(--ink2);margin:10px 0 0;line-height:1.6}
 .rule{height:1px;background:var(--hair);margin:26px 0}
-.hypo{width:100%;height:118px;display:block}
+.hypo{width:100%;height:132px;display:block}
 .axis{display:flex;justify-content:space-between;font-family:var(--num);font-size:11px;color:var(--dim);margin-top:8px}
 .rows{display:flex;flex-direction:column;gap:14px;margin-top:24px}
 .row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
@@ -71,7 +71,7 @@ const sum = (n, st) => (n.segments||[]).filter(s=>s.stage===st).reduce((a,s)=>a+
 
 function hypno(n){
   const segs = n.segments||[]; const total = segs.reduce((a,s)=>Math.max(a,s.endMin),0)||1;
-  const W=346, H=96, lane={awake:8, rem:30, light:52, deep:74};
+  const W=346, H=110, lane={awake:6, rem:33, light:60, deep:87};
   let out='';
   for (let i=0;i<segs.length;i++){
     const s=segs[i]; const x=(s.startMin/total)*W; const w=Math.max(((s.endMin-s.startMin)/total)*W-2,2);
@@ -84,7 +84,8 @@ function hypno(n){
     const x=(b.startMin/total)*W;
     out += '<line x1="'+x.toFixed(1)+'" y1="'+lane[a.stage]+'" x2="'+x.toFixed(1)+'" y2="'+lane[b.stage]+'" stroke="#252B3A" stroke-width="1.5"/>';
   }
-  return '<svg class="hypo" viewBox="0 0 '+W+' 96" preserveAspectRatio="none">'+out+'</svg>';
+  const guides = [6,33,60,87].map(y=>'<line x1="0" y1="'+(y+6)+'" x2="'+W+'" y2="'+(y+6)+'" stroke="#161B26" stroke-width="1"/>').join('');
+  return '<div dir="ltr"><svg class="hypo" viewBox="0 0 '+W+' 110" preserveAspectRatio="none">'+guides+out+'</svg></div>';
 }
 
 function viewNight(){
@@ -92,18 +93,20 @@ function viewNight(){
   const deep=sum(n,'deep'), light=sum(n,'light'), rem=sum(n,'rem');
   const target=7.5, gap=target-n.asleep;
   const bed=clock(n.bedAt), wake=clock(n.wakeAt);
+  const mins = Math.round(gap*60);
   const coach = gap>0
-    ? 'نمت <b>'+hm(n.asleep)+'</b> وهدفك '+hm(target)+'، ناقصك <b>'+Math.round(gap*60)+' دقيقة</b>. الليلة دخولك عالفراش قبل <b>'+bed+'</b> بيدخّلك بالهدف.'
-    : 'نمت <b>'+hm(n.asleep)+'</b> وفوق هدفك بـ<'+'b>'+hm(-gap)+'</b>. حافظ على نفس وقت النهوض اليوم.';
+    ? 'نمت <b>'+hm(n.asleep)+'</b>، ناقصك <b>'+mins+' دقيقة</b> عن هدفك. الليلة خلّي وقت الفراش أطول بـ'+mins+' دقيقة، وخَلّي وقت النهوض متل ما هو.'
+    : 'نمت <b>'+hm(n.asleep)+'</b>، وفوق هدفك بـ<b>'+Math.round(-gap*60)+' دقيقة</b>. خلّي وقت النهوض نفسو اليوم.';
   return `
   <div class="top"><span class="brand">نومي</span><span class="tiny">معاينة التصميم</span></div>
   <div class="date">نوم ${key(k)}</div>
-  <div class="hero">${hm(n.asleep)}<span class="u">ساعة</span></div>
+  <div class="hero">${hm(n.asleep)}</div>
+  <div class="tiny" style="margin-top:10px">ساعة نوم</div>
   <p class="coach">${coach}</p>
   <p class="fact">من ${bed} إلى ${wake} · درجة هواوي ${n.score} · نبض ${n.extras.hr} · HRV ${n.extras.hrv}</p>
   <div class="rule"></div>
   ${hypno(n)}
-  <div class="axis"><span>${bed}</span><span>${wake}</span></div>
+  <div class="axis" dir="ltr"><span>${bed}</span><span>${wake}</span></div>
   <div class="rows">
     <div class="row"><span class="k"><span class="dot" style="background:var(--deep)"></span>عميق</span><span class="v">${hm(deep/60)}</span></div>
     <div class="row"><span class="k"><span class="dot" style="background:var(--light)"></span>خفيف</span><span class="v">${hm(light/60)}</span></div>
