@@ -1,19 +1,19 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=64';
-import * as C from './coach.js?v=64';
-import * as CF from './coachfile.js?v=64';
-import * as H from './huawei.js?v=64';
-import * as O from './ocr.js?v=64';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=64';
-import * as N from './notify.js?v=64';
-import * as P from './push.js?v=64';
-import { makeZip } from './zip.js?v=64';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=64';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=64';
-import { scoreNight, scoreExplanation } from './score.js?v=64';
-import { awards, awardsBlock } from './awards.js?v=64';
-import * as Cloud from './cloud.js?v=64';
-import * as IL from './importlink.js?v=64';
+import * as S from './store.js?v=65';
+import * as C from './coach.js?v=65';
+import * as CF from './coachfile.js?v=65';
+import * as H from './huawei.js?v=65';
+import * as O from './ocr.js?v=65';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=65';
+import * as N from './notify.js?v=65';
+import * as P from './push.js?v=65';
+import { makeZip } from './zip.js?v=65';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=65';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=65';
+import { scoreNight, scoreExplanation } from './score.js?v=65';
+import { awards, awardsBlock } from './awards.js?v=65';
+import * as Cloud from './cloud.js?v=65';
+import * as IL from './importlink.js?v=65';
 
 let state = S.load();
 // what the last cloud read actually did: shown in الإعدادات so the screen never
@@ -113,6 +113,9 @@ if ('serviceWorker' in navigator) {
 window.addEventListener('nomi:saved', () => Cloud.pushSoon(state));
 loadRepoNights().then((n) => { if (n) render(); });
 Cloud.onAuth((u) => { if (u) cloudSync(() => render()).then(applyImportLink); });
+// no login screen anywhere: reuse the session this device already has, or open an
+// anonymous one silently, then sync
+Cloud.ensureSession().then((u) => { if (u) cloudSync(() => render()).then(applyImportLink); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && Cloud.currentUser()) cloudSync(() => render());
 });
@@ -845,22 +848,15 @@ function renderSettings() {
   </div>`;
 
   if (Cloud.enabled()) {
-    const u = Cloud.currentUser();
     h += `<hr class="hair"><div>
-      <p class="label">مزامنة</p>
-      <p class="small" style="margin:8px 0 12px">بياناتك بتنحفظ بمشروعك أنت. تسجيل الدخول بحسابك بس.</p>
-      ${pendingImport && !u ? '<p class="small" style="margin:0 0 12px;color:var(--accent)">عندك ليالي جاهزة تنضاف. سجّل دخول بجوجل وبتنضاف لحالها.</p>' : ''}
-      ${u ? `<div class="rowline"><span class="k">مسجّل</span><span class="v" style="font-size:14px">${esc(u.email || '')}</span></div>
-             <p class="small" style="margin:8px 0 4px">المزامنة شغّالة: كل ليلة بتنحفط عندك بالأول، وبتنرفع لمشروعك بعدها، وبتنزل على أي جهاز تسجّل دخول عليه.</p>
-             <p class="small" style="margin:8px 0 4px">${syncState.status === 'ok'
-               ? `آخر قراءة من السحابة: ${S.nightsWord(syncState.nights)}`
-               : syncState.status === 'error'
-                 ? `آخر قراءة فشلت: ${esc(String(syncState.error))}`
-                 : 'ما صار في قراءة من السحابة بعد.'}</p>
-             <button class="quiet" id="c_pull" style="text-align:start;padding:10px 0">اسحب من السحابة الآن</button>
-             <button class="primary" id="c_push">ارفع الآن</button>
-             <button class="quiet" id="c_signout">سجّل خروج</button>`
-          : `<button class="primary" id="c_signin">سجّل دخول بجوجل</button>`}
+      <p class="label">النسخ الاحتياطي</p>
+      <p class="small" style="margin:8px 0 4px">${syncState.status === 'ok'
+        ? `بياناتك محفوظة على جهازك وعلى حسابك. آخر قراءة: ${S.nightsWord(syncState.nights)}.`
+        : syncState.status === 'error'
+          ? 'بياناتك محفوظة على جهازك. المزامنة ما زبطت آخر مرة، وبتعيد لحالها.'
+          : 'بياناتك محفوظة على جهازك وعلى حسابك.'}</p>
+      <p class="small" style="margin:0 0 4px">التصدير والاستيراد شغّالين دايماً: صدّر نسخة (JSON) بتحفظ كل شي، واستورد نسخة بترجّعه.</p>
+      ${pendingImport ? '<p class="small" style="margin:0 0 12px;color:var(--accent)">عندك ليالي جاهزة تنضاف. افتح اللينك وبتنضاف لحالها.</p>' : ''}
     </div>`;
   }
 
@@ -942,17 +938,6 @@ function renderSettings() {
   on('tminus', () => { state.target = Math.max(4, +(state.target - 0.25).toFixed(2)); S.save(state); renderSettings(); });
   on('tplus', () => { state.target = Math.min(12, +(state.target + 0.25).toFixed(2)); S.save(state); renderSettings(); });
   on('r_on', () => { N.setReminders(state, { on: !r.on }); S.save(state); renderSettings(); });
-  const sIn = document.getElementById('c_signin');
-  if (sIn) sIn.addEventListener('click', async () => {
-    try {
-      const u = await Cloud.signIn();
-      if (!u) return; // redirect sign-in is leaving the page
-      await cloudSync(() => render());
-      await applyImportLink();
-      render();
-      flash('تم الدخول وانزلت لياليك');
-    } catch (e) { flash('ما زبط الدخول'); }
-  });
   const pOn = document.getElementById('c_pushon');
   if (pOn) pOn.addEventListener('click', async () => {
     const out = document.getElementById('c_pushtok');

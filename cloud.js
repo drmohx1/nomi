@@ -3,7 +3,7 @@
 // stays the source of truth on the device; the cloud copy is a mirror under his uid,
 // and two devices merge night by night instead of overwriting each other.
 let cfg = null;
-try { cfg = (await import('./cloud-config.js?v=64')).default; } catch (e) { cfg = null; }
+try { cfg = (await import('./cloud-config.js?v=65')).default; } catch (e) { cfg = null; }
 
 let fb = null;
 let user = null;
@@ -188,3 +188,21 @@ export async function enablePush() {
 }
 
 export const pushTokenValue = () => lastToken;
+
+// ---- no login, ever ------------------------------------------------------------
+// The app opens straight into الليلة. If the device already carries a session it is
+// used silently; if it does not, an anonymous session is created behind the scenes.
+export async function ensureSession() {
+  const f = await ready();
+  if (!f) return null;
+  if (user) return user;
+  try {
+    const res = await f.authMod.signInAnonymously(f.auth);
+    user = res.user;
+    return user;
+  } catch (e) {
+    return null;
+  }
+}
+
+export const isAnonymous = () => !!(user && user.isAnonymous);
