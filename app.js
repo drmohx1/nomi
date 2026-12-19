@@ -1,19 +1,19 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=60';
-import * as C from './coach.js?v=60';
-import * as CF from './coachfile.js?v=60';
-import * as H from './huawei.js?v=60';
-import * as O from './ocr.js?v=60';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=60';
-import * as N from './notify.js?v=60';
-import * as P from './push.js?v=60';
-import { makeZip } from './zip.js?v=60';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=60';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=60';
-import { scoreNight, scoreExplanation } from './score.js?v=60';
-import { awards, awardsBlock } from './awards.js?v=60';
-import * as Cloud from './cloud.js?v=60';
-import * as IL from './importlink.js?v=60';
+import * as S from './store.js?v=61';
+import * as C from './coach.js?v=61';
+import * as CF from './coachfile.js?v=61';
+import * as H from './huawei.js?v=61';
+import * as O from './ocr.js?v=61';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=61';
+import * as N from './notify.js?v=61';
+import * as P from './push.js?v=61';
+import { makeZip } from './zip.js?v=61';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=61';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=61';
+import { scoreNight, scoreExplanation } from './score.js?v=61';
+import { awards, awardsBlock } from './awards.js?v=61';
+import * as Cloud from './cloud.js?v=61';
+import * as IL from './importlink.js?v=61';
 
 let state = S.load();
 
@@ -67,19 +67,34 @@ async function applyImportLink() {
   if (!pendingImport) return;
   if (!Cloud.currentUser()) return;
   const payload = pendingImport;
-  pendingImport = null;
   const added = IL.mergeNights(state, payload.nights);
   state.settings = { ...(state.settings || {}), importLinkDone: true };
   S.save(state);
   try { await Cloud.push(state); } catch (e) { /* the device keeps it either way */ }
   IL.stripHash();
+  forgetPending();
   render();
   flash(added ? `انضافت ${S.nightsWord(added)}` : 'الليالي موجودة عندك أصلاً');
 }
 
-IL.payloadFromHash().then((p) => {
-  if (!p) return;
+// a payload that arrives while he is signed out must survive the page reload that
+// the redirect sign-in causes, so it is kept on the device until it is applied
+const PENDING_KEY = 'nomi.pendingImport.v1';
+function rememberPending(p) {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch (e) { /* storage full: the session copy still works */ }
   pendingImport = p;
+}
+function forgetPending() {
+  try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* nothing to clear */ }
+  pendingImport = null;
+}
+
+IL.payloadFromHash().then((p) => {
+  if (p) rememberPending(p);
+  else {
+    try { const kept = localStorage.getItem(PENDING_KEY); if (kept) pendingImport = JSON.parse(kept); } catch (e) { pendingImport = null; }
+  }
+  if (!pendingImport) return;
   if (Cloud.currentUser()) applyImportLink();
   else { view = 'settings'; render(); }
 });
@@ -250,7 +265,7 @@ function renderHome() {
       const text = await navigator.clipboard.readText();
       const payload = await IL.payloadFromText(text);
       if (!payload) { if (msg) msg.textContent = 'ما لقيت لينك نومي بالحافظة.'; return; }
-      pendingImport = payload;
+      rememberPending(payload);
       await applyImportLink();
     } catch (e) {
       if (msg) msg.textContent = 'ما قدرنا نقرأ الحافظة. جرّب تلصق اللينك ببرنامج الرسائل وافتحه.';
