@@ -43,25 +43,41 @@ async function toCanvas(file) {
   return { c, w: bmp.width, h: bmp.height };
 }
 
-// the plot is the dense block of stage colours; legend dots and text are sparse
+// the plot is the dense block of stage colours: find the densest row and column,
+// then grow out from each while the band stays dense. Legend dots and text are sparse
+// and cannot pull the box open the way a global min/max does.
 function findPlot(data, w, h) {
-  const colCount = new Int32Array(w);
   const rowCount = new Int32Array(h);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;
-      if (nearestStage(data[i], data[i + 1], data[i + 2])) { colCount[x]++; rowCount[y]++; }
+      if (nearestStage(data[i], data[i + 1], data[i + 2])) rowCount[y]++;
     }
   }
-  const maxC = Math.max(...colCount);
-  const maxR = Math.max(...rowCount);
-  if (!maxC || !maxR) return null;
-  const cTh = Math.max(3, maxC * 0.10);
-  const rTh = Math.max(3, maxR * 0.15);
-  let x0 = -1, x1 = -1, y0 = -1, y1 = -1;
-  for (let x = 0; x < w; x++) if (colCount[x] >= cTh) { if (x0 < 0) x0 = x; x1 = x; }
-  for (let y = 0; y < h; y++) if (rowCount[y] >= rTh) { if (y0 < 0) y0 = y; y1 = y; }
-  if (x0 < 0 || y0 < 0 || x1 - x0 < 40 || y1 - y0 < 20) return null;
+  let maxR = 0, yPeak = -1;
+  for (let y = 0; y < h; y++) if (rowCount[y] > maxR) { maxR = rowCount[y]; yPeak = y; }
+  if (!maxR) return null;
+  const rTh = Math.max(3, maxR * 0.25);
+  let y0 = yPeak, y1 = yPeak;
+  while (y0 > 0 && rowCount[y0 - 1] >= rTh) y0--;
+  while (y1 < h - 1 && rowCount[y1 + 1] >= rTh) y1++;
+  if (y1 - y0 < 15) return null;
+
+  const colCount = new Int32Array(w);
+  for (let y = y0; y <= y1; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (nearestStage(data[i], data[i + 1], data[i + 2])) colCount[x]++;
+    }
+  }
+  let maxC = 0, xPeak = -1;
+  for (let x = 0; x < w; x++) if (colCount[x] > maxC) { maxC = colCount[x]; xPeak = x; }
+  if (!maxC) return null;
+  const cTh = Math.max(3, maxC * 0.2);
+  let x0 = xPeak, x1 = xPeak;
+  while (x0 > 0 && colCount[x0 - 1] >= cTh) x0--;
+  while (x1 < w - 1 && colCount[x1 + 1] >= cTh) x1++;
+  if (x1 - x0 < 40) return null;
   return { x0, x1, y0, y1 };
 }
 
