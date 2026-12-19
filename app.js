@@ -1,19 +1,19 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=57';
-import * as C from './coach.js?v=57';
-import * as CF from './coachfile.js?v=57';
-import * as H from './huawei.js?v=57';
-import * as O from './ocr.js?v=57';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=57';
-import * as N from './notify.js?v=57';
-import * as P from './push.js?v=57';
-import { makeZip } from './zip.js?v=57';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=57';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=57';
-import { scoreNight, scoreExplanation } from './score.js?v=57';
-import { awards, awardsBlock } from './awards.js?v=57';
-import * as Cloud from './cloud.js?v=57';
-import * as IL from './importlink.js?v=57';
+import * as S from './store.js?v=58';
+import * as C from './coach.js?v=58';
+import * as CF from './coachfile.js?v=58';
+import * as H from './huawei.js?v=58';
+import * as O from './ocr.js?v=58';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=58';
+import * as N from './notify.js?v=58';
+import * as P from './push.js?v=58';
+import { makeZip } from './zip.js?v=58';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=58';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=58';
+import { scoreNight, scoreExplanation } from './score.js?v=58';
+import { awards, awardsBlock } from './awards.js?v=58';
+import * as Cloud from './cloud.js?v=58';
+import * as IL from './importlink.js?v=58';
 
 let state = S.load();
 
@@ -80,7 +80,7 @@ IL.payloadFromHash().then((p) => {
   if (!p) return;
   pendingImport = p;
   if (Cloud.currentUser()) applyImportLink();
-  else flash('سجّل دخول بجوجل لتنضاف الليالي');
+  else { view = 'settings'; render(); }
 });
 
 window.addEventListener('nomi:saved', () => Cloud.pushSoon(state));
@@ -797,6 +797,7 @@ function renderSettings() {
     h += `<hr class="hair"><div>
       <p class="label">مزامنة</p>
       <p class="small" style="margin:8px 0 12px">بياناتك بتنحفظ بمشروعك أنت. تسجيل الدخول بحسابك بس.</p>
+      ${pendingImport && !u ? '<p class="small" style="margin:0 0 12px;color:var(--accent)">عندك ليالي جاهزة تنضاف. سجّل دخول بجوجل وبتنضاف لحالها.</p>' : ''}
       ${u ? `<div class="rowline"><span class="k">مسجّل</span><span class="v" style="font-size:14px">${esc(u.email || '')}</span></div>
              <p class="small" style="margin:8px 0 4px">المزامنة شغّالة: كل ليلة بتنحفط عندك بالأول، وبتنرفع لمشروعك بعدها، وبتنزل على أي جهاز تسجّل دخول عليه.</p>
              <button class="primary" id="c_push">ارفع الآن</button>
