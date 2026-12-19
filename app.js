@@ -1,17 +1,17 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=30';
-import * as C from './coach.js?v=30';
-import * as CF from './coachfile.js?v=30';
-import * as H from './huawei.js?v=30';
-import * as O from './ocr.js?v=30';
-import * as N from './notify.js?v=30';
-import * as P from './push.js?v=30';
-import { makeZip } from './zip.js?v=30';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=30';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=30';
-import { scoreNight, scoreExplanation } from './score.js?v=30';
-import { awards, awardsBlock } from './awards.js?v=30';
-import * as Cloud from './cloud.js?v=30';
+import * as S from './store.js?v=31';
+import * as C from './coach.js?v=31';
+import * as CF from './coachfile.js?v=31';
+import * as H from './huawei.js?v=31';
+import * as O from './ocr.js?v=31';
+import * as N from './notify.js?v=31';
+import * as P from './push.js?v=31';
+import { makeZip } from './zip.js?v=31';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=31';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=31';
+import { scoreNight, scoreExplanation } from './score.js?v=31';
+import { awards, awardsBlock } from './awards.js?v=31';
+import * as Cloud from './cloud.js?v=31';
 
 let state = S.load();
 let view = 'home';
@@ -492,7 +492,7 @@ function circRange(vals) {
 }
 // the 7-night number next to the range his own last 30 nights live in
 function baselineBlock(state, m, now) {
-  const d30 = C.strip(state, 30, now).map(C.derive).filter((n) => n.asleep != null);
+  const d30 = S.sortedNights(state).slice(-30).map(C.derive).filter((n) => n.asleep != null);
   if (d30.length < 3) {
     return `<p class="small" style="margin-top:10px">المدى المعتاد بيظهر لما يكون عندك 3 ليالٍ على الأقل. عندك ${ar(d30.length)}.</p>`;
   }
