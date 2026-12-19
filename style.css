@@ -172,3 +172,32 @@ textarea:focus{border-bottom-color:var(--dim)}
   border-bottom:1px solid var(--hair);font-size:16px;color:var(--ink)}
 .act2 .chev{color:var(--dim);font-size:20px;line-height:1}
 .act2:active{opacity:.6}
+
+/* ============ system B: chart-led ============ */
+.plot{position:relative;margin:6px 0 0;padding-top:76px;border-bottom:1px solid var(--hair)}
+.plot .hero{position:absolute;top:0;inset-inline-start:0;margin:0;padding:0 0 6px}
+.plot .hero b{display:block;font-size:46px;font-weight:700;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.plot .hero span{display:block;margin-top:7px;font-size:13px;color:var(--dim)}
+.chart{display:block;width:100%;height:auto}
+.axis{font-size:11px;color:var(--dim);margin-top:7px;line-height:1.6}
+.hero{font-size:46px;font-weight:700;letter-spacing:-.01em;line-height:1.05}
+.primary{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:0;padding:18px;font-weight:500}
+.primary:active{background:var(--ink);color:var(--bg)}
+.acts{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--hair);border-top:0;margin-top:0}
+.act2{border:0;border-inline-start:1px solid var(--hair);justify-content:center;padding:16px 0;font-size:14px;color:var(--ink)}
+.act2:first-child{border-inline-start:0}
+.act2 .chev{display:none}
+.cms{border-top:1px solid var(--hair);margin-top:8px}
+.cm{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--hair);font-size:15px}
+.cm .m{order:1;display:flex;align-items:center}
+.cm .t{order:2;flex:1}
+.cm .s{order:3;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;text-align:end}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--hair);display:inline-block;flex:0 0 auto}
+.dot.on{background:var(--accent)}
+.dot.off{background:transparent;border:1px solid var(--dim)}
+#nav{border-top:1px solid var(--hair)}
+#nav button{padding:15px 0;font-size:13px;color:var(--dim)}
+#nav button.on{color:var(--ink);font-weight:500;border-bottom:2px solid var(--ink)}
+.dhead span{font-size:11px;letter-spacing:.04em}
+.drow .k{font-size:14px}
+.drow .v{font-size:15px}

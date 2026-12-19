@@ -7,6 +7,7 @@ import * as O from './ocr.js';
 import * as N from './notify.js';
 import * as P from './push.js';
 import { makeZip } from './zip.js';
+import { lineChart, nightsSeries, chartCaption } from './chart.js';
 
 let state = S.load();
 let view = 'home';
@@ -87,6 +88,7 @@ function renderHome() {
   const last = m.last;
   const ce = last ? CF.night(last.key) : null;
   const homeRead = ce ? (ce.read || ce.analysis || '') : '';
+  const series14 = nightsSeries(state, 14, now);
 
   let h = head(false);
 
@@ -111,10 +113,12 @@ function renderHome() {
     const diffTxt = Math.abs(diff) < 0.05 ? 'مطابق للهدف'
       : (diff > 0 ? `فوق الهدف بـ${S.fmtDurLong(diff)}` : `تحت الهدف بـ${S.fmtDurLong(-diff)}`);
     h += `<p class="label">نوم ${S.dayLabel(last.key)}</p>
-      <p class="hero">${S.fmtDur(last.asleep)}</p>
-      <div class="accentline"></div>
+      <div class="plot">
+        <div class="hero"><b>${S.fmtDur(last.asleep)}</b><span>الهدف ${S.fmtDur(m.target)} · ${diffTxt}</span></div>
+        ${lineChart(series14, m.target)}
+      </div>
+      <div class="axis">${chartCaption(series14, m.target)} · آخر نقطة ليلة ${S.shortLabel(last.key)}</div>
       ${splitLine(last)}
-      <p class="small" style="margin-top:12px">الهدف ${S.fmtDur(m.target)} · ${diffTxt}</p>
       ${cmsBlock(state, now, last, m)}
       ${homeRead ? `<hr class="hair"><p class="body">${esc(homeRead)}</p>` : ''}
       <hr class="hair">
@@ -413,12 +417,7 @@ function renderWeek() {
   let ceW = null;
   for (const k of strip.map((x) => x.key).reverse()) { const e = CF.night(k); if (e) { ceW = e; break; } }
   const ach = C.achievements(state, now);
-  const vals = strip.map((s) => s.asleep).filter((v) => v != null);
-  const hi = Math.max(m.target, ...vals, 1) * 1.06;
-  const lo = vals.length ? Math.min(...vals) : 0;
-  const base = Math.max(0, lo - Math.max(0.6, (hi - lo) * 0.35));
-  const yPos = (v) => Math.max(8, Math.min(100, ((v - base) / (hi - base)) * 100));
-  const lastKey = strip.length ? strip[strip.length - 1].key : null;
+  const series7 = nightsSeries(state, 7, now);
 
   let h = head(true);
 
@@ -432,16 +431,10 @@ function renderWeek() {
   }
 
   // seven bars, one hairline at the target
-  h += `<div class="strip">
-    <div class="tline" style="bottom:${yPos(m.target)}%"></div>
-    ${strip.map((s) => {
-      if (!s.asleep) return `<div class="b none"></div>`;
-      const isLast = s.key === lastKey;
-      const cls = isLast ? 'now' : (s.asleep >= m.target - 0.25 ? 'hit' : 'miss');
-      return `<div class="b ${cls}" style="height:${yPos(s.asleep)}%"></div>`;
-    }).join('')}
+  h += `<div class="plot">
+    ${lineChart(series7, m.target)}
   </div>
-  <div class="stripx">${strip.map((s) => `<span>${S.shortLabel(s.key)}</span>`).join('')}</div>`;
+  <div class="axis">${chartCaption(series7, m.target)}</div>`;
 
   h += `<hr class="hair">`;
   const row = (k, v) => `<div class="rowline"><span class="k">${k}</span><span class="v">${v}</span></div>`;
@@ -499,7 +492,7 @@ function cmsBlock(state, now, last, m) {
   const list = C.commitments(state, defs, now);
   const rows = list.map((c) => `<div class="cm">
     <span class="t">${esc(c.label)}</span>
-    <span class="m ${c.last === true ? 'on' : c.last === false ? 'off' : ''}">${c.last === true ? MARKS.true : c.last === false ? MARKS.false : '—'}</span>
+    <span class="m ${c.last === true ? 'on' : c.last === false ? 'off' : ''}"><i class="dot ${c.last === true ? 'on' : c.last === false ? 'off' : ''}"></i></span>
     <span class="s">${c.streak ? `${ar(c.streak)} ${c.streak === 1 ? 'ليلة' : 'ليالٍ'}` : '—'}</span>
   </div>`).join('');
   const missed = list.filter((c) => c.last === false).map((c) => c.label);
