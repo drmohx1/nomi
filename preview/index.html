@@ -12,50 +12,82 @@
 @font-face{font-family:'NUM';src:url('../fonts/plex-latin-700.woff2') format('woff2');font-weight:700;font-display:swap}
 :root{
   --bg:#000; --ink:#fff; --grey:#8A8F98; --grey2:#5B6068; --hair:#1A1C20; --track:#22252A;
-  --good:#00E07A; --mid:#F2B441; --bad:#FF3B30; --blue:#7FB6D9;
-  --deep:#4C63E6; --light:#9AA1AE; --rem:#22A98B;
+  --good:#00E07A; --mid:#F2B441; --bad:#FF3B30;
+  --deep:#5B6CF0; --light:#8F96A3; --rem:#23B08D; --awake:#E0A33E;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system-ui,sans-serif}
-.wrap{max-width:390px;margin:0 auto;padding:18px 24px 96px;min-height:100vh}
-.bar{display:flex;align-items:center;justify-content:center;height:34px;position:relative}
-.micro{font-family:'NUM';font-size:11px;font-weight:500;letter-spacing:.14em;color:var(--grey);text-transform:uppercase}
-.ringwrap{display:flex;justify-content:center;margin:26px 0 0}
-.ring{position:relative;width:252px;height:252px}
-.ring svg{display:block;transform:rotate(-90deg)}
-.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.ring .k{font-family:'AR';font-size:11px;color:var(--grey2);letter-spacing:.02em}
-.ring .v{font-family:'NUM';font-weight:700;font-size:64px;line-height:1;letter-spacing:-.03em}
-.ring .u{font-family:'NUM';font-size:10px;letter-spacing:.16em;color:var(--grey);margin-top:8px}
-.ring .u2{font-family:'AR';font-size:12px;color:var(--grey);margin-top:4px}
-.say{font-family:'AR';font-size:17px;line-height:1.75;font-weight:400;color:#E9EAED;margin:30px 0 0}
+.wrap{max-width:390px;margin:0 auto;padding:14px 22px 92px;min-height:100vh}
+.micro{font-family:'NUM';font-size:10px;font-weight:500;letter-spacing:.18em;color:var(--grey2);text-transform:uppercase}
+.top{display:flex;align-items:center;justify-content:center;height:30px}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;margin-top:10px}
+.hd .big{font-family:'NUM';font-size:58px;font-weight:700;line-height:.92;letter-spacing:-.035em}
+.hd .cap{font-family:'AR';font-size:12px;color:var(--grey);margin-top:9px}
+.hd .l{text-align:left}
+.hd .sc{font-family:'NUM';font-size:26px;font-weight:500;line-height:1;color:#E9EAED}
+.hd .sc2{font-family:'AR';font-size:11px;color:var(--grey2);margin-top:6px}
+
+/* hypnogram */
+.hy{margin-top:20px}
+.hy svg{display:block;width:100%;height:auto}
+.marks{position:relative;height:14px;margin-top:6px;direction:ltr}
+.marks span{position:absolute;top:0;transform:translateX(-50%);font-family:'NUM';font-size:9.5px;letter-spacing:.06em;color:var(--grey2)}
+.legend{display:flex;gap:16px;margin-top:12px;justify-content:flex-start}
+.legend b{display:inline-flex;align-items:center;gap:6px;font-weight:400;font-family:'AR';font-size:11px;color:var(--grey)}
+.legend i{width:9px;height:9px;border-radius:2px;display:block}
+
+/* stage rows */
+.stg{margin-top:22px}
+.sr{display:flex;align-items:baseline;justify-content:space-between;padding:13px 0 9px;border-top:1px solid var(--hair)}
+.sr:last-child{border-bottom:1px solid var(--hair)}
+.sr .n{display:flex;align-items:center;gap:8px;font-family:'AR';font-size:13.5px;color:var(--grey)}
+.sr .n i{width:8px;height:8px;border-radius:2px;display:block}
+.sr .v{font-family:'NUM';font-size:17px;font-weight:500;letter-spacing:-.01em}
+.sr .p{font-family:'NUM';font-size:11px;color:var(--grey2);margin-inline-start:8px}
+.trk{height:2px;background:var(--track);border-radius:2px;overflow:hidden;margin-bottom:2px}
+.trk i{display:block;height:100%}
+
+.say{font-family:'AR';font-size:16px;line-height:1.8;font-weight:400;color:#E9EAED;margin:24px 0 0}
 .say b{font-weight:700;color:#fff}
-.rows{margin:34px 0 0}
-.r{display:flex;align-items:baseline;justify-content:space-between;padding:16px 0 12px;border-top:1px solid var(--hair)}
-.r:last-child{border-bottom:1px solid var(--hair)}
-.r .k{font-family:'AR';font-size:14px;color:var(--grey)}
-.r .v{font-family:'NUM';font-size:19px;font-weight:500;letter-spacing:-.01em}
-.track{height:2px;background:var(--track);margin-top:0}
-.track i{display:block;height:100%}
-.foot{font-family:'AR';font-size:13px;line-height:1.8;color:var(--grey2);margin:26px 0 0}
-.log{margin:18px 0 0}
-.lr{padding:18px 0 14px;border-top:1px solid var(--hair)}
+.foot{font-family:'AR';font-size:12px;line-height:1.9;color:var(--grey2);margin:20px 0 0;padding-top:14px;border-top:1px solid var(--hair)}
+
+/* week */
+.wk .big{font-family:'NUM';font-size:54px;font-weight:700;line-height:1;letter-spacing:-.035em}
+.wk .cap{font-family:'AR';font-size:12px;color:var(--grey);margin-top:9px}
+.chart{position:relative;height:196px;margin-top:26px;display:flex;align-items:flex-end;gap:6px;direction:ltr}
+.chart .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.chart .b{width:100%;max-width:30px;border-radius:3px 3px 0 0;position:relative}
+.chart .b em{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-family:'NUM';font-style:normal;font-size:10px;color:var(--grey);white-space:nowrap}
+.chart .tgt{position:absolute;left:0;right:0;border-top:1px dashed #3A3E45}
+.chart .tgt b{position:absolute;top:-15px;left:0;font-family:'NUM';font-size:9.5px;font-weight:500;color:var(--grey2);letter-spacing:.06em}
+.days{display:flex;gap:6px;margin-top:8px;direction:ltr}
+.days span{flex:1;text-align:center;font-family:'AR';font-size:10px;color:var(--grey2)}
+.days span.on{color:#C9CCD2}
+.wrows{margin-top:24px}
+.wr{display:flex;align-items:baseline;justify-content:space-between;padding:13px 0;border-top:1px solid var(--hair)}
+.wr:last-child{border-bottom:1px solid var(--hair)}
+.wr .k{font-family:'AR';font-size:13.5px;color:var(--grey)}
+.wr .v{font-family:'NUM';font-size:17px;font-weight:500}
+.one{margin-top:24px;padding-top:18px;border-top:1px solid var(--hair)}
+.one .k{font-family:'NUM';font-size:10px;letter-spacing:.18em;color:var(--grey2);text-transform:uppercase}
+.one p{font-family:'AR';font-size:16px;line-height:1.8;color:#E9EAED;margin:10px 0 0}
+
+/* log */
+.lr{padding:16px 0 18px;border-top:1px solid var(--hair)}
 .lr:last-of-type{border-bottom:1px solid var(--hair)}
 .lr .t{display:flex;align-items:baseline;justify-content:space-between}
-.lr .d{font-family:'AR';font-size:14px;color:var(--grey)}
-.lr .n{font-family:'NUM';font-size:26px;font-weight:500;letter-spacing:-.02em}
-.lr .m{display:flex;justify-content:space-between;margin-top:6px}
-.lr .m span{font-family:'NUM';font-size:11px;letter-spacing:.08em;color:var(--grey2)}
-.lr .bar{display:flex;height:3px;margin-top:12px;background:var(--track);border-radius:2px;overflow:hidden;direction:ltr}
-.lr .bar i{display:block;height:100%}
-.wk .big{font-family:'NUM';font-size:76px;font-weight:700;line-height:1;letter-spacing:-.03em;margin:14px 0 0}
-.wk .cap{font-family:'AR';font-size:12px;color:var(--grey);margin-top:10px}
-.wk p{font-family:'AR';font-size:16px;line-height:1.8;color:#E9EAED;margin:22px 0 0}
-.wk .one{margin-top:30px;padding-top:20px;border-top:1px solid var(--hair)}
-.wk .one .k{font-family:'NUM';font-size:10px;letter-spacing:.16em;color:var(--grey2);text-transform:uppercase}
-.wk .one p{margin-top:10px}
+.lr .d{font-family:'AR';font-size:13.5px;color:var(--grey)}
+.lr .n{font-family:'NUM';font-size:24px;font-weight:500;letter-spacing:-.02em}
+.lr .m{display:flex;justify-content:space-between;margin-top:5px;font-family:'NUM';font-size:10.5px;letter-spacing:.06em;color:var(--grey2)}
+.lr .mini{margin-top:10px}
+.lr .mini svg{display:block;width:100%;height:auto}
+.lr .sp{display:flex;gap:14px;margin-top:9px}
+.lr .sp b{display:inline-flex;align-items:center;gap:5px;font-family:'NUM';font-size:10.5px;font-weight:500;color:var(--grey);letter-spacing:.02em}
+.lr .sp i{width:6px;height:6px;border-radius:1px;display:block}
+.sum{margin-top:22px}
+
 .nav{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid var(--hair)}
-.nav .in{max-width:390px;margin:0 auto;display:flex;justify-content:space-around;padding:14px 0 22px}
+.nav .in{max-width:390px;margin:0 auto;display:flex;justify-content:space-around;padding:13px 0 22px}
 .nav span{font-family:'AR';font-size:12px;color:var(--grey2)}
 .nav span.on{color:#fff}
 </style>
@@ -68,77 +100,160 @@ const NIGHTS = {"2026-12-17": {"key": "2026-12-17", "bedAt": "2026-12-17T05:52:0
 const pad = n => String(n).padStart(2,'0');
 const hm = h => { const t=Math.round(Math.abs(h)*60); return Math.floor(t/60)+':'+pad(t%60); };
 const DAY=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const DAYS=['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'];
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const key=k=>{const d=new Date(k+'T12:00:00');return DAY[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];};
 const clock=iso=>{const d=new Date(iso);return pad(d.getHours())+':'+pad(d.getMinutes());};
 const sum=(n,st)=>(n.segments||[]).filter(s=>s.stage===st).reduce((a,s)=>a+(s.endMin-s.startMin),0);
 const TARGET=7.5;
+const COL={deep:'var(--deep)',light:'var(--light)',rem:'var(--rem)',awake:'var(--awake)'};
+const LBL={deep:'عميق',light:'خفيف',rem:'REM',awake:'صحوة'};
+const LVL={awake:3,rem:2,light:1,deep:0};
 
-function ring(pct, colour, value, unit, caption){
-  const R=118, C=2*Math.PI*R, on=Math.max(0.02,Math.min(1,pct))*C;
-  return `<div class="ringwrap"><div class="ring">
-    <svg width="252" height="252" viewBox="0 0 252 252">
-      <circle cx="126" cy="126" r="${R}" fill="none" stroke="var(--track)" stroke-width="9"/>
-      <circle cx="126" cy="126" r="${R}" fill="none" stroke="${colour}" stroke-width="9" stroke-linecap="round"
-        stroke-dasharray="${on.toFixed(1)} ${(C-on).toFixed(1)}"/>
-    </svg>
-    <div class="in">
-      <div class="k">مقابل هدفك</div>
-      <div class="v">${value}</div>
-      <div class="u">${unit}</div>
-      <div class="u2">${caption}</div>
-    </div></div></div>`;
+// continuous step shape: one line running the whole night, filled underneath
+function hypno(n, W, H, mini){
+  const segs=(n.segments||[]).slice().sort((a,b)=>a.startMin-b.startMin);
+  if(!segs.length) return '';
+  const total=Math.max(...segs.map(s=>s.endMin))||1;
+  const top=mini?5:16, base=H-1;
+  const lane=(base-top)/4;
+  const yOf=l=>top+(3-l)*lane+lane/2;
+  const x=m=>(m/total)*W;
+  const sw=mini?2:2.6;
+  let out='';
+  for(const s of segs){
+    const l=LVL[s.stage]; if(l===undefined) continue;
+    const x1=x(s.startMin), x2=x(s.endMin), y=yOf(l), c=COL[s.stage];
+    out+=`<path d="M${x1.toFixed(1)} ${y.toFixed(1)}H${x2.toFixed(1)}V${base.toFixed(1)}H${x1.toFixed(1)}Z" fill="${c}" opacity=".13"/>`;
+    out+=`<path d="M${x1.toFixed(1)} ${y.toFixed(1)}H${x2.toFixed(1)}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`;
+  }
+  for(let i=0;i<segs.length-1;i++){
+    const a=segs[i], b=segs[i+1];
+    if(Math.abs(b.startMin-a.endMin)>1) continue;
+    const la=LVL[a.stage], lb=LVL[b.stage];
+    if(la===undefined||lb===undefined||la===lb) continue;
+    const cx=x(b.startMin).toFixed(1);
+    out+=`<path d="M${cx} ${yOf(la).toFixed(1)}V${yOf(lb).toFixed(1)}" stroke="${COL[b.stage]}" stroke-width="${sw}" stroke-linecap="round"/>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" direction="ltr" role="img" aria-label="مراحل النوم عبر الليلة">${out}</svg>`;
 }
-const band = pct => pct>=1 ? 'var(--good)' : pct>=0.85 ? 'var(--mid)' : 'var(--bad)';
+
+// clock marks under the shape, only when segments and clock cover the same span
+function marks(n){
+  if(!n.bedAt||!n.wakeAt) return '';
+  const a=new Date(n.bedAt).getTime(), b=new Date(n.wakeAt).getTime();
+  const span=(b-a)/60000, total=Math.max(...(n.segments||[]).map(s=>s.endMin));
+  if(!(span>0)||Math.abs(span-total)>10) return '';
+  const every=span<=300?1:2, out=[];
+  const f=new Date(a); f.setMinutes(0,0,0);
+  let t=f.getTime()+3600000;
+  while(t<b){
+    const h=new Date(t).getHours(), pct=((t-a)/(b-a))*100;
+    if(h%every===0&&pct>8&&pct<92) out.push(`<span style="left:${pct.toFixed(1)}%">${pad(h)}:00</span>`);
+    t+=3600000;
+  }
+  return `<div class="marks">${out.join('')}</div>`;
+}
 
 function viewNight(){
   const k=Object.keys(NIGHTS).sort().pop(), n=NIGHTS[k];
-  const pct=n.asleep/TARGET;
-  const deep=sum(n,'deep'), light=sum(n,'light'), rem=sum(n,'rem'), tot=(deep+light+rem)||1;
+  const deep=sum(n,'deep'), light=sum(n,'light'), rem=sum(n,'rem'), awake=sum(n,'awake');
+  const tot=(deep+light+rem)||1;
   const gap=Math.round((TARGET-n.asleep)*60);
   const say = gap>0
-    ? `نمت <b>${hm(n.asleep)}</b>، ناقصك <b>${gap} دقيقة</b> عن هدفك. الليلة خلّي وقت الفراش أطول بـ${gap} دقيقة، وخلّي وقت النهوض متل ما هو.`
-    : `نمت <b>${hm(n.asleep)}</b>، وفوق هدفك بـ<b>${Math.round(-gap)} دقيقة</b>. خلّي وقت النهوض نفسو اليوم.`;
-  const row=(k2,v2,w,c)=>`<div class="r"><span class="k">${k2}</span><span class="v">${v2}</span></div><div class="track"><i style="width:${w.toFixed(1)}%;background:${c}"></i></div>`;
-  return `<div class="bar"><span class="micro">اليوم</span></div>
-  ${ring(pct, band(pct), hm(n.asleep), 'ساعة نوم', key(k))}
-  <p class="say">${say}</p>
-  <div class="rows">
-    ${row('عميق', hm(deep/60), deep/tot*100, 'var(--deep)')}
-    ${row('خفيف', hm(light/60), light/tot*100, 'var(--light)')}
-    ${row('REM', hm(rem/60), rem/tot*100, 'var(--rem)')}
+    ? `نمت <b>${hm(n.asleep)}</b>، ناقصك <b>${gap} دقيقة</b> عن هدفك. الليلة قدّم دخولك عالفراش ${gap} دقيقة، وخلّي نهوضك نفس الوقت.`
+    : `نمت <b>${hm(n.asleep)}</b>، وفوق هدفك بـ<b>${-gap} دقيقة</b>. خلّي نهوضك نفس الوقت اليوم.`;
+  const row=(id,val,pct)=>`<div class="sr"><span class="n"><i style="background:${COL[id]}"></i>${LBL[id]}</span>
+      <span><span class="v">${val}</span><span class="p">${pct}%</span></span></div>
+    <div class="trk"><i style="width:${pct}%;background:${COL[id]}"></i></div>`;
+  return `<div class="top"><span class="micro">${k.replace(/-/g,'.')}</span></div>
+  <div class="hd">
+    <div><div class="big">${hm(n.asleep)}</div><div class="cap">${key(k)} · ${clock(n.bedAt)} ← ${clock(n.wakeAt)}</div></div>
+    <div class="l"><div class="sc">${n.score}</div><div class="sc2">درجة هواوي</div></div>
   </div>
-  <p class="foot">من ${clock(n.bedAt)} إلى ${clock(n.wakeAt)} · درجة هواوي ${n.score} · نبض ${n.extras.hr} · HRV ${n.extras.hrv}</p>`;
+  <div class="hy">${hypno(n,340,150,false)}${marks(n)}
+    <div class="legend">
+      <b><i style="background:var(--awake)"></i>صحوة</b>
+      <b><i style="background:var(--rem)"></i>REM</b>
+      <b><i style="background:var(--light)"></i>خفيف</b>
+      <b><i style="background:var(--deep)"></i>عميق</b>
+    </div>
+  </div>
+  <div class="stg">
+    ${row('deep',hm(deep/60),Math.round(deep/tot*100))}
+    ${row('light',hm(light/60),Math.round(light/tot*100))}
+    ${row('rem',hm(rem/60),Math.round(rem/tot*100))}
+    ${awake>0?row('awake',hm(awake/60),Math.round(awake/tot*100)):''}
+  </div>
+  <p class="say">${say}</p>
+  <p class="foot">نبض ${n.extras.hr} · HRV ${n.extras.hrv} · أكسجين ${n.extras.spo2}% · تنفّس ${n.extras.rr} · ${n.segments.length} مرحلة</p>`;
 }
 
-function viewLog(){
-  const ks=Object.keys(NIGHTS).sort().reverse();
-  const rows=ks.map(k=>{
-    const n=NIGHTS[k], d=sum(n,'deep'), l=sum(n,'light'), r=sum(n,'rem'), t=(d+l+r)||1;
-    return `<div class="lr">
-      <div class="t"><span class="d">${key(k)}</span><span class="n">${hm(n.asleep)}</span></div>
-      <div class="m"><span>${clock(n.bedAt)} — ${clock(n.wakeAt)}</span><span>${n.score}</span></div>
-      <div class="bar"><i style="width:${(d/t*100).toFixed(1)}%;background:var(--deep)"></i><i style="width:${(l/t*100).toFixed(1)}%;background:var(--light)"></i><i style="width:${(r/t*100).toFixed(1)}%;background:var(--rem)"></i></div>
-    </div>`;
-  }).join('');
-  return `<div class="bar"><span class="micro">السجل</span></div>
-  <div class="log">${rows}</div>
-  <p class="foot">كل ليلة بسطرها: المدة، ووقت الفراش والنهوض، وشكل المراحل.</p>`;
+function lastDays(n){
+  const ks=Object.keys(NIGHTS).sort();
+  const end=new Date(ks[ks.length-1]+'T12:00:00');
+  const out=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(end); d.setDate(d.getDate()-i);
+    const kk=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+    out.push({k:kk,d,night:NIGHTS[kk]||null});
+  }
+  return out;
 }
 
 function viewWeek(){
   const ks=Object.keys(NIGHTS).sort();
   const vals=ks.map(k=>NIGHTS[k].asleep);
   const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
-  const wakes=ks.map(k=>clock(NIGHTS[k].wakeAt)).map(w=>{const [h,m]=w.split(':').map(Number);return h*60+m;});
+  const best=ks.reduce((a,k)=>NIGHTS[k].asleep>NIGHTS[a].asleep?k:a,ks[0]);
+  const under=vals.filter(v=>v<TARGET).length;
+  const wakes=ks.map(k=>{const [h,m]=clock(NIGHTS[k].wakeAt).split(':').map(Number);return h*60+m;});
   const spread=Math.max(...wakes)-Math.min(...wakes);
-  return `<div class="bar"><span class="micro">الأسبوع</span></div>
+  const days=lastDays();
+  const MAX=9, H=196;
+  const bars=days.map(({d,night})=>{
+    if(!night) return `<div class="col"><div class="b" style="height:0"></div></div>`;
+    const h=Math.max(4,Math.min(1,night.asleep/MAX)*H);
+    const pct=night.asleep/TARGET;
+    const c=pct>=1?'var(--good)':pct>=.85?'var(--mid)':'var(--bad)';
+    return `<div class="col"><div class="b" style="height:${h.toFixed(0)}px;background:${c}"><em>${hm(night.asleep)}</em></div></div>`;
+  }).join('');
+  const labels=days.map(({d,night})=>`<span class="${night?'on':''}">${DAYS[d.getDay()]}</span>`).join('');
+  const tgtY=(1-TARGET/MAX)*H;
+  return `<div class="top"><span class="micro">آخر 7 أيام</span></div>
   <div class="wk">
     <div class="big">${hm(avg)}</div>
-    <div class="cap">متوسط النوم · ${ks.length} ليالٍ</div>
-    <p>هدفك ${hm(TARGET)}. نهوضك تحرّك ${spread} دقائق بس بين الليلتين، وهذا أحسن شي بعادتك.</p>
-    <div class="one"><div class="k">إشي واحد هالأسبوع</div>
-      <p>قدّم دخولك عالفراش ${Math.round((TARGET-avg)*60)} دقيقة. ما تغيّر غير هذا.</p></div>
+    <div class="cap">متوسط النوم · ${ks.length} ليالٍ مسجّلة من 7</div>
+  </div>
+  <div class="chart">${bars}<div class="tgt" style="bottom:${tgtY.toFixed(0)}px"><b>${hm(TARGET)}</b></div></div>
+  <div class="days">${labels}</div>
+  <div class="wrows">
+    <div class="wr"><span class="k">أطول ليلة</span><span class="v">${hm(NIGHTS[best].asleep)}</span></div>
+    <div class="wr"><span class="k">ليالٍ تحت الهدف</span><span class="v">${under} من ${ks.length}</span></div>
+    <div class="wr"><span class="k">حركة وقت النهوض</span><span class="v">${spread} د</span></div>
+  </div>
+  <div class="one"><div class="k">إشي واحد هالأسبوع</div>
+    <p>قدّم دخولك عالفراش ${Math.round((TARGET-avg)*60)} دقيقة. ما تغيّر غير هذا.</p></div>`;
+}
+
+function viewLog(){
+  const ks=Object.keys(NIGHTS).sort().reverse();
+  const rows=ks.map(k=>{
+    const n=NIGHTS[k], d=sum(n,'deep'), l=sum(n,'light'), r=sum(n,'rem');
+    return `<div class="lr">
+      <div class="t"><span class="d">${key(k)}</span><span class="n">${hm(n.asleep)}</span></div>
+      <div class="m"><span>${clock(n.bedAt)} ← ${clock(n.wakeAt)}</span><span>درجة ${n.score}</span></div>
+      <div class="mini">${hypno(n,340,52,true)}</div>
+      <div class="sp"><b><i style="background:var(--deep)"></i>${hm(d/60)}</b><b><i style="background:var(--light)"></i>${hm(l/60)}</b><b><i style="background:var(--rem)"></i>${hm(r/60)}</b></div>
+    </div>`;
+  }).join('');
+  const vals=ks.map(k=>NIGHTS[k].asleep);
+  const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+  return `<div class="top"><span class="micro">السجل</span></div>
+  ${rows}
+  <div class="wrows sum">
+    <div class="wr"><span class="k">ليالٍ مسجّلة</span><span class="v">${ks.length}</span></div>
+    <div class="wr"><span class="k">المتوسط</span><span class="v">${hm(avg)}</span></div>
   </div>`;
 }
 
