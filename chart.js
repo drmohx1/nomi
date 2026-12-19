@@ -1,13 +1,16 @@
-// chart.js — the night line. Smooth monotone curve, soft fill, quiet target band,
-// ringed current point, faint hour guides. It never draws through a missing night.
-import { fmtDur } from './store.js?v=49';
+// chart.js — the night line.
+// A quiet line through the nights that exist, a target band, faint hour guides,
+// a ringed current point, and a dotted empty column wherever a night is missing.
+// Colours and type come from CSS (.cn-* classes in style.css), never from this file.
+// It never draws through a missing night and never marks a value the data lacks.
 
 const W = 338;
 const H = 170;
-const PAD_L = 30;
-const PAD_R = 18;
+const PAD_L = 28;
+const PAD_R = 44; // room for the target label on the trailing edge
 const PAD_T = 14;
-const PAD_B = 22;
+const PAD_B = 26; // room for the day numbers
+export const TARGET_TOL = 0.25; // hours either side of target that count as "on target"
 
 export function nightsSeries(state, days, now = new Date(), valueOf = (n) => n.asleep) {
   const out = [];
@@ -20,13 +23,14 @@ export function nightsSeries(state, days, now = new Date(), valueOf = (n) => n.a
   return out;
 }
 
-// Fritsch–Carlson monotone cubic: smooth, never overshoots a night's value
+// Fritsch–Carlson monotone cubic: smooth, and never overshoots a night's value
 function monotonePath(pts) {
   if (pts.length < 2) return '';
   const xs = pts.map((p) => p.x);
   const ys = pts.map((p) => p.y);
   const n = pts.length;
   const dx = [], dy = [], m = [];
+
   for (let i = 0; i < n - 1; i++) { dx[i] = xs[i + 1] - xs[i]; dy[i] = ys[i + 1] - ys[i]; m[i] = dy[i] / dx[i]; }
   const t = new Array(n);
   t[0] = m[0]; t[n - 1] = m[n - 2];
@@ -50,83 +54,128 @@ function monotonePath(pts) {
   return d;
 }
 
+// 7.5 -> "7:30" (Western digits, drawn in an LTR svg so it never reverses)
+function hm(h) {
+  let hh = Math.floor(h);
+  let mm = Math.round((h - hh) * 60);
+  if (mm === 60) { hh += 1; mm = 0; }
+  return `${hh}:${String(mm).padStart(2, '0')}`;
+}
+
+// whole-hour range with at least four hours of height, so a one-hour wobble
+
+// is never stretched into a cliff
+function hourRange(target, vals) {
+  const dLo = Math.min(target, ...vals);
+  const dHi = Math.max(target, ...vals);
+  let lo = Math.max(0, Math.floor(dLo - 0.5));
+  let hi = Math.ceil(dHi + 0.5);
+  if (hi - lo < 4) {
+    const mid = (hi + lo) / 2;
+    lo = Math.max(0, Math.floor(mid - 2));
+    hi = Math.max(lo + 4, Math.ceil(dHi + 0.5));
+  }
+  return { lo, hi };
+}
+
 export function lineChart(series, target, opts = {}) {
   const vals = series.map((p) => p.v).filter((v) => v != null);
-  const lo = Math.min(target, ...vals) - 0.8;
-  const hi = Math.max(target, ...vals) + 0.8;
-  const span = Math.max(hi - lo, 0.5);
-  const plotW = W - PAD_L - PAD_R;
-  const plotH = H - PAD_T - PAD_B;
-  const y = (v) => PAD_T + plotH - ((v - lo) / span) * plotH;
-  const n = series.length;
-  const step = n > 1 ? plotW / (n - 1) : 0;
-  const x = (i) => PAD_L + i * step;
 
-  // target band: quiet, behind everything, no rule across the front
-  const bandTop = y(target + 0.25);
-  const bandH = Math.max(5, y(target - 0.25) - bandTop);
-  let guides = '';
-  for (let hh = Math.ceil(lo); hh <= Math.floor(hi); hh++) {
-    const gy = y(hh);
-    guides += `<line x1="${PAD_L}" y1="${gy.toFixed(1)}" x2="${W - PAD_R}" y2="${gy.toFixed(1)}" stroke="#EBE1D1" stroke-width="1"/>`;
-    guides += `<text x="${PAD_L - 7}" y="${(gy + 3).toFixed(1)}" text-anchor="end" font-size="8.5" letter-spacing=".06em" fill="#9A9186" font-family="Almarai">${hh}</text>`;
+  // one or two nights: say so, draw nothing that pretends to be a trend
+  if (vals.length > 0 && vals.length <= 2) {
+    return `<div class="plotSingle">
+      <p class="pss">الرسم والمدى المعتاد بيبينوا لما يصير عندك 3 ليالٍ — وقتها بتشوف اتجاهك مقابل هدفك.</p>
+    </div>`;
   }
 
+  const { lo, hi } = hourRange(target, vals);
+  const span = hi - lo;
+  const plotW = W - PAD_L - PAD_R;
+  const plotH = H - PAD_T - PAD_B;
+  const base = PAD_T + plotH;
+  const y = (v) => base - ((v - lo) / span) * plotH;
+  const n = series.length;
+  const step = n > 1 ? plotW / (n - 1) : 0;
+
+  const x = (i) => PAD_L + i * step;
+  const right = W - PAD_R + 6;
+
+  // target band: quiet, behind everything
+  const bandTop = y(target + TARGET_TOL);
+  const bandH = Math.max(6, y(target - TARGET_TOL) - bandTop);
+  const band = `<rect class="cn-band" x="${PAD_L}" y="${bandTop.toFixed(1)}" width="${(right - PAD_L).toFixed(1)}" height="${bandH.toFixed(1)}" rx="3"/>`;
+
+  // hour guides with their numbers on the leading edge
+  const hstep = span > 8 ? 2 : 1;
+  let guides = '';
+  for (let hh = Math.ceil(lo / hstep) * hstep; hh <= hi; hh += hstep) {
+    const gy = y(hh);
+    if (hh > lo) guides += `<line class="cn-guide" x1="${PAD_L}" y1="${gy.toFixed(1)}" x2="${right.toFixed(1)}" y2="${gy.toFixed(1)}"/>`;
+    guides += `<text class="cn-t" x="${PAD_L - 8}" y="${(gy + 4).toFixed(1)}" text-anchor="end">${hh}</text>`;
+  }
+  const baseline = `<line class="cn-base" x1="${PAD_L}" y1="${base}" x2="${right.toFixed(1)}" y2="${base}"/>`;
+
+  // a missing night is an empty dotted column: no value, no mark on the scale
+  let gaps = '';
+  series.forEach((p, i) => {
+    if (p.v == null) gaps += `<line class="cn-gap" x1="${x(i).toFixed(2)}" y1="${PAD_T}" x2="${x(i).toFixed(2)}" y2="${base}"/>`;
+  });
+
+  // runs of consecutive recorded nights; the line stops at every gap
   const runs = [];
   let cur = [];
   series.forEach((p, i) => {
     if (p.v == null) { if (cur.length) runs.push(cur); cur = []; return; }
-    cur.push({ x: x(i), y: y(p.v) });
+    cur.push({ x: x(i), y: y(p.v), i });
   });
   if (cur.length) runs.push(cur);
 
+
+  const lastIdx = series.map((p, i) => (p.v != null ? i : -1)).filter((i) => i >= 0).pop();
   let paths = '';
-  let areas = '';
+  let dots = '';
   for (const run of runs) {
-    if (run.length > 1) {
-      const d = monotonePath(run);
-      paths += `<path d="${d}" fill="none" stroke="#0F0D0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
-      const last = run[run.length - 1];
-      areas += `<path d="${d} L ${last.x.toFixed(2)} ${(PAD_T + plotH).toFixed(2)} L ${run[0].x.toFixed(2)} ${(PAD_T + plotH).toFixed(2)} Z" fill="url(#nightFill)"/>`;
-    } else {
-      paths += `<circle cx="${run[0].x.toFixed(2)}" cy="${run[0].y.toFixed(2)}" r="2.4" fill="#0F0D0B"/>`;
+    if (run.length > 1) paths += `<path class="cn-line" d="${monotonePath(run)}"/>`;
+    for (const p of run) {
+      if (p.i === lastIdx) continue;
+      dots += `<circle class="cn-dot" cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" r="3.2"/>`;
     }
   }
 
-  const lastIdx = series.map((p, i) => (p.v != null ? i : -1)).filter((i) => i >= 0).pop();
   let current = '';
   if (lastIdx != null && lastIdx >= 0) {
     const cx = x(lastIdx).toFixed(2);
     const cy = y(series[lastIdx].v).toFixed(2);
-    current = `<circle cx="${cx}" cy="${cy}" r="7.5" fill="#FAF5EE" stroke="#8F5A2B" stroke-width="2"/>`
-      + `<circle cx="${cx}" cy="${cy}" r="2.6" fill="#8F5A2B"/>`;
+    current = `<circle class="cn-ring" cx="${cx}" cy="${cy}" r="8"/><circle class="cn-now" cx="${cx}" cy="${cy}" r="3.4"/>`;
   }
 
-  if (vals.length > 0 && vals.length <= 2) {
-    return `<div class="plotSingle">
-      <p class="pss">\u0627\u0644\u0631\u0633\u0645 \u0648\u0627\u0644\u0645\u062f\u0649 \u0627\u0644\u0645\u0639\u062a\u0627\u062f \u0628\u064a\u0628\u064a\u0646\u0648\u0627 \u0644\u0645\u0627 \u064a\u0635\u064a\u0631 \u0639\u0646\u062f\u0643 3 \u0644\u064a\u0627\u0644\u064d \u2014 \u0648\u0642\u062a\u0647\u0627 \u0628\u062a\u0634\u0648\u0641 \u0627\u062a\u062c\u0627\u0647\u0643 \u0645\u0642\u0627\u0628\u0644 \u0647\u062f\u0641\u0643.</p>
-    </div>`;
+  // target value, written once at the trailing edge of the band
+  const tgt = `<text class="cn-t cn-t-tgt" x="${W - 2}" y="${(y(target) + 4).toFixed(1)}" text-anchor="end">${hm(target)}</text>`;
+
+  // day numbers; always the most recent night, then every k-th back from it
+  const every = n <= 8 ? 1 : n <= 16 ? 2 : 5;
+  let labels = '';
+  for (let i = n - 1; i >= 0; i -= every) {
+    const day = String(+series[i].key.slice(8, 10));
+    const cls = i === n - 1 ? 'cn-t cn-t-on' : series[i].v == null ? 'cn-t cn-t-off' : 'cn-t';
+    labels += `<text class="${cls}" x="${x(i).toFixed(2)}" y="${base + 18}" text-anchor="middle">${day}</text>`;
   }
+
   const empty = vals.length === 0;
+
   const note = empty
-    ? `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="11" letter-spacing=".04em" fill="#9A9186" font-family="Almarai">ما في ليالٍ مسجّلة بهاد المدى</text>`
+    ? `<text class="cn-t cn-t-note" x="${W / 2}" y="${(PAD_T + plotH / 2).toFixed(1)}" text-anchor="middle">ما في ليالٍ مسجّلة بهاد المدى</text>`
     : '';
 
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" class="chart">
-    <defs><linearGradient id="nightFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#8F5A2B" stop-opacity=".16"/>
-      <stop offset="100%" stop-color="#8F5A2B" stop-opacity="0"/>
-    </linearGradient></defs>
-    <rect x="${PAD_L}" y="${bandTop.toFixed(1)}" width="${plotW}" height="${bandH.toFixed(1)}" fill="#E8DAC6" opacity=".55" rx="2"/>
-    ${guides}
-    ${areas}${paths}${current}${note}
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" direction="ltr" class="chart" role="img" aria-label="مدة النوم آخر ${n} ليالٍ مقابل هدف ${hm(target)}">
+    ${band}${guides}${baseline}${gaps}${paths}${dots}${current}${tgt}${labels}${note}
   </svg>`;
 }
 
 export function chartCaption(series, target) {
   const vals = series.filter((p) => p.v != null);
   if (!vals.length) return 'ما في بيانات كافية للرسم.';
-  const inside = vals.filter((p) => Math.abs(p.v - target) <= 0.25).length;
+  const inside = vals.filter((p) => Math.abs(p.v - target) <= TARGET_TOL).length;
   const missing = series.length - vals.length;
   const parts = [`${vals.length} ليلة داخل المدى`, `${inside} داخل الهدف`];
   if (missing > 0) parts.push(`${missing} بلا سجل`);
