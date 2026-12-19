@@ -1,19 +1,19 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=61';
-import * as C from './coach.js?v=61';
-import * as CF from './coachfile.js?v=61';
-import * as H from './huawei.js?v=61';
-import * as O from './ocr.js?v=61';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=61';
-import * as N from './notify.js?v=61';
-import * as P from './push.js?v=61';
-import { makeZip } from './zip.js?v=61';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=61';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=61';
-import { scoreNight, scoreExplanation } from './score.js?v=61';
-import { awards, awardsBlock } from './awards.js?v=61';
-import * as Cloud from './cloud.js?v=61';
-import * as IL from './importlink.js?v=61';
+import * as S from './store.js?v=62';
+import * as C from './coach.js?v=62';
+import * as CF from './coachfile.js?v=62';
+import * as H from './huawei.js?v=62';
+import * as O from './ocr.js?v=62';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=62';
+import * as N from './notify.js?v=62';
+import * as P from './push.js?v=62';
+import { makeZip } from './zip.js?v=62';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=62';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=62';
+import { scoreNight, scoreExplanation } from './score.js?v=62';
+import { awards, awardsBlock } from './awards.js?v=62';
+import * as Cloud from './cloud.js?v=62';
+import * as IL from './importlink.js?v=62';
 
 let state = S.load();
 
@@ -894,7 +894,7 @@ function renderSettings() {
     <p class="label">بياناتي</p>
     <button class="quiet" id="exp" style="text-align:start;padding:14px 0">صدّر نسخة (JSON)</button>
     <button class="quiet" id="expcsv" style="text-align:start;padding:14px 0">صدّر جدول (CSV)</button>
-    <label class="filepick" for="f_backup"><span class="fpick">اختار نسخة</span><span class="fname" id="f_backup_name">ما في ملف مختار</span></label><input type="file" id="f_backup" class="nativefile" accept=".json">
+    <label class="filepick" for="f_backup"><span class="fpick">اختار نسخة</span><span class="fname" id="f_backup_name">ما في ملف مختار</span></label><input type="file" id="f_backup" class="nativefile" accept="application/json,text/plain,.json,.txt,.zip,application/zip,application/octet-stream">
     <button class="quiet" id="impbackup" style="text-align:start;padding:14px 0">استورد نسخة احتياطية</button>
     <button class="quiet" id="wipe" style="text-align:start;padding:14px 0;color:var(--dim)">امسح كل البيانات</button>
   </div>`;
@@ -1070,19 +1070,27 @@ function renderSettings() {
 
   on('exp', () => downloadZip());
   on('expcsv', () => downloadCSV());
-  on('impbackup', async () => {
-    const f = document.getElementById('f_backup').files[0];
+  const importBackupFile = async () => {
+    const inp = document.getElementById('f_backup');
+    const f = inp && inp.files && inp.files[0];
     if (!f) return flash('اختار ملف');
-    try {
-      const data = JSON.parse(await f.text());
-      if (!data || !data.nights) throw new Error('الملف مش نسخة نومي');
-      const n = Object.keys(data.nights).length;
-      state.nights = { ...state.nights, ...data.nights };
-      if (data.target) state.target = data.target;
-      S.save(state);
-      render();
-      flash(`انستوردت ${S.nightsWord(n)}`);
-    } catch (e) { flash('الملف ما انقرأ'); }
+    let data = null;
+    try { data = JSON.parse(await f.text()); } catch (e) { return flash('الملف مش JSON صالح'); }
+    // a nights-only payload is a valid backup: everything else is optional
+    if (!data || !data.nights || typeof data.nights !== 'object') return flash('الملف مش نسخة نومي');
+    const added = IL.mergeNights(state, data.nights);
+    if (data.target) state.target = data.target;
+    if (added) S.save(state);
+    render();
+    flash(added ? `انضافت ${S.nightsWord(added)}` : 'الليالي موجودة عندك أصلاً');
+  };
+  on('impbackup', importBackupFile);
+  const backupInp = document.getElementById('f_backup');
+  if (backupInp) backupInp.addEventListener('change', () => {
+    const lab = document.getElementById('f_backup_name');
+    const f = backupInp.files && backupInp.files[0];
+    if (lab && f) lab.textContent = f.name;
+    if (f) importBackupFile(); // one gesture: picking the file imports it
   });
   on('wipe', () => {
     if (!confirm('متأكد؟ بينمسح كل شي من هالجهاز.')) return;
