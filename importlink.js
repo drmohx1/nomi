@@ -23,6 +23,16 @@ async function bytesToText(bytes) {
   return new TextDecoder().decode(bytes);
 }
 
+export async function payloadFromText(text) {
+  const m = /import=([A-Za-z0-9\-_]{40,})/.exec(String(text || ''));
+  if (!m) return null;
+  try {
+    const data = JSON.parse(await bytesToText(b64urlToBytes(m[1])));
+    if (!data || !data.nights || typeof data.nights !== 'object') return null;
+    return data;
+  } catch (e) { return null; }
+}
+
 export async function payloadFromHash(hash = location.hash) {
   const m = /(?:^#|&)import=([A-Za-z0-9\-_]+)/.exec(hash || '');
   if (!m) return null;

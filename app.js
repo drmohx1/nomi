@@ -1,19 +1,19 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=58';
-import * as C from './coach.js?v=58';
-import * as CF from './coachfile.js?v=58';
-import * as H from './huawei.js?v=58';
-import * as O from './ocr.js?v=58';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=58';
-import * as N from './notify.js?v=58';
-import * as P from './push.js?v=58';
-import { makeZip } from './zip.js?v=58';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=58';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=58';
-import { scoreNight, scoreExplanation } from './score.js?v=58';
-import { awards, awardsBlock } from './awards.js?v=58';
-import * as Cloud from './cloud.js?v=58';
-import * as IL from './importlink.js?v=58';
+import * as S from './store.js?v=59';
+import * as C from './coach.js?v=59';
+import * as CF from './coachfile.js?v=59';
+import * as H from './huawei.js?v=59';
+import * as O from './ocr.js?v=59';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=59';
+import * as N from './notify.js?v=59';
+import * as P from './push.js?v=59';
+import { makeZip } from './zip.js?v=59';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=59';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=59';
+import { scoreNight, scoreExplanation } from './score.js?v=59';
+import { awards, awardsBlock } from './awards.js?v=59';
+import * as Cloud from './cloud.js?v=59';
+import * as IL from './importlink.js?v=59';
 
 let state = S.load();
 
@@ -69,7 +69,8 @@ async function applyImportLink() {
   const payload = pendingImport;
   pendingImport = null;
   const added = IL.mergeNights(state, payload.nights);
-  if (added) S.save(state);
+  state.settings = { ...(state.settings || {}), importLinkDone: true };
+  S.save(state);
   try { await Cloud.push(state); } catch (e) { /* the device keeps it either way */ }
   IL.stripHash();
   render();
@@ -184,6 +185,15 @@ function renderHome() {
       <hr class="hair">`;
   }
 
+  if (Cloud.enabled() && Cloud.currentUser() && !(state.settings && state.settings.importLinkDone)) {
+    h += `<div class="card" id="pastecard">
+      <p class="label">في ليالي جاهزة تنضاف</p>
+      <p class="small" style="margin:6px 0 12px">الليالي اللي وصلتك باللينك بتنضاف لحسابك بضغطة.</p>
+      <button class="primary" id="pasteimport">الصق من الحافظة</button>
+      <p class="small" id="pasteimportmsg" style="margin-top:8px"></p>
+    </div>`;
+  }
+
   if (state.open) {
     const mins = Math.floor((now - new Date(state.open.bedAt)) / 60000);
     h += `<p class="label">نايم من ${S.hhmm(state.open.bedAt)}</p>
@@ -233,6 +243,19 @@ function renderHome() {
   app.innerHTML = h;
 
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+  on('pasteimport', async () => {
+    const msg = document.getElementById('pasteimportmsg');
+    try {
+      if (msg) msg.textContent = 'عم بنقرأ الحافظة…';
+      const text = await navigator.clipboard.readText();
+      const payload = await IL.payloadFromText(text);
+      if (!payload) { if (msg) msg.textContent = 'ما لقيت لينك نومي بالحافظة.'; return; }
+      pendingImport = payload;
+      await applyImportLink();
+    } catch (e) {
+      if (msg) msg.textContent = 'ما قدرنا نقرأ الحافظة. جرّب تلصق اللينك ببرنامج الرسائل وافتحه.';
+    }
+  });
   on('goset', () => { view = 'set'; render(); window.scrollTo(0, 0); });
   on('sleepnow', () => {
     state.open = { bedAt: new Date().toISOString() };

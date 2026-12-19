@@ -5,8 +5,8 @@
 //   20% continuity (sleep efficiency, which already excludes the Fajr gap)
 //   10% stage split, and only when the night carries stage data
 // No vendor score is copied, and the score never replaces the numbers it is made of.
-import { derive, commitments } from './coach.js?v=58';
-import { fmtDur } from './store.js?v=58';
+import { derive, commitments } from './coach.js?v=59';
+import { fmtDur } from './store.js?v=59';
 
 const W_DUR = 0.45;
 const W_CM = 0.25;

@@ -3,7 +3,7 @@
 // stays the source of truth on the device; the cloud copy is a mirror under his uid,
 // and two devices merge night by night instead of overwriting each other.
 let cfg = null;
-try { cfg = (await import('./cloud-config.js?v=58')).default; } catch (e) { cfg = null; }
+try { cfg = (await import('./cloud-config.js?v=59')).default; } catch (e) { cfg = null; }
 
 let fb = null;
 let user = null;
@@ -36,6 +36,14 @@ export async function signIn() {
   if (!f) throw new Error('no-config');
   const provider = new f.authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
+  // iOS and an installed (standalone) app cannot open the popup Firebase needs:
+  // the window opens blank and the flow never starts. Go straight to the redirect.
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (ios || standalone) {
+    await f.authMod.signInWithRedirect(f.auth, provider);
+    return null;
+  }
   try {
     const res = await f.authMod.signInWithPopup(f.auth, provider);
     user = res.user;
