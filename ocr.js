@@ -211,6 +211,21 @@ export function parseSleepScreen(rawText) {
     return t || null;
   };
 
+  const pickDurNear = (lineIdx, posInLine) => {
+    for (let k = 1; k <= 3; k++) {
+      const li = lineIdx + k;
+      if (!lines[li]) break;
+      const toks = (lineTokens[li] && lineTokens[li].durs) || [];
+      const free = toks.filter((t) => !usedD.has(t));
+      if (free.length) {
+        free.sort((a, b) => Math.abs(a.index - posInLine) - Math.abs(b.index - posInLine));
+        usedD.add(free[0]);
+        return free[0];
+      }
+    }
+    return null;
+  };
+
   for (const h of hits) {
     const posInLine = lineStarts[h.line] + h.label.length;
     if (h.field === 'bed' || h.field === 'wake') {
@@ -222,6 +237,16 @@ export function parseSleepScreen(rawText) {
       if (ambiguous) notes.push(`«${h.label}» ظهر بلا صباح/مساء — أكّدها`);
     } else if (['total', 'deep', 'light', 'rem', 'awake'].includes(h.field)) {
       if (fields[h.field] && fields[h.field].conf === 'high') continue;
+      if (h.field === 'total') {
+        let tt0 = pick('dur', h.line, h.index, false) || pickDurNear(h.line, h.index);
+        if (tt0) { setField('total', tt0.hours, 'high', h.label); continue; }
+        const tt1 = pick('time', h.line, h.index, true);
+        if (tt1) {
+          setField('total', tt1.mins / 60, 'med', h.label + ' (\u0645\u0643\u062a\u0648\u0628\u0629 \u0643\u0648\u0642\u062a)');
+          notes.push('\u0645\u062f\u0629 \u0627\u0644\u0646\u0648\u0645 \u0645\u0642\u0631\u0648\u0621\u0629 \u0643\u0648\u0642\u062a \u2014 \u0623\u0643\u062f\u0647\u0627');
+        }
+        continue;
+      }
       const t = pick('dur', h.line, h.index, true);
       if (t) {
         setField(h.field, t.hours, 'high', h.label);
@@ -310,6 +335,19 @@ export function parseSleepScreen(rawText) {
   if (!fields.total && parts.length >= 2) {
     const sum = parts.reduce((s, f) => s + fields[f].value, 0);
     if (sum >= 1) setField('total', sum, 'med', 'مجموع المراحل');
+  }
+  if (fields.total && !fields.rem && fields.deep && fields.light) {
+    const remH = fields.total.value - fields.deep.value - fields.light.value;
+    if (remH > 0.1 && remH < fields.total.value) {
+      setField('rem', remH, 'med', '\u0645\u062d\u0633\u0648\u0628 \u0645\u0646 \u0627\u0644\u0628\u0627\u0642\u064a');
+      notes.push('REM \u0645\u0627 \u0627\u0646\u0642\u0631\u0623 \u0645\u0646 \u0627\u0644\u0635\u0648\u0631\u0629\u060c \u0648\u0627\u0646\u062d\u0633\u0628 \u0645\u0646 \u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a \u0645\u0646\u0632\u0648\u0639 \u0627\u0644\u0639\u0645\u064a\u0642 \u0648\u0627\u0644\u062e\u0641\u064a\u0641');
+    }
+  }
+  if (fields.total && !fields.light && fields.deep && fields.rem) {
+    const lightH = fields.total.value - fields.deep.value - fields.rem.value;
+    if (lightH > 0.1 && lightH < fields.total.value) {
+      setField('light', lightH, 'med', '\u0645\u062d\u0633\u0648\u0628 \u0645\u0646 \u0627\u0644\u0628\u0627\u0642\u064a');
+    }
   }
   if (fields.total && spanH && Math.abs(fields.total.value - spanH) > Math.max(0.75, spanH * 0.25)) {
     notes.push(`مجموع النوم المقروء (${fields.total.value.toFixed(2)} س) بعيد عن الفرق بين الوقتين (${spanH.toFixed(2)} س) — راجع القيم`);

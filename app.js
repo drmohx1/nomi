@@ -3,8 +3,8 @@ import * as S from './store.js?v=32';
 import * as C from './coach.js?v=32';
 import * as CF from './coachfile.js?v=32';
 import * as H from './huawei.js?v=32';
-import * as O from './ocr.js?v=34';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=34';
+import * as O from './ocr.js?v=35';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=35';
 import * as N from './notify.js?v=32';
 import * as P from './push.js?v=32';
 import { makeZip } from './zip.js?v=32';
@@ -875,14 +875,19 @@ function renderSettings() {
       const parsed = O.parseSleepScreen(text);
       const f = parsed.fields || {};
       const num = (k) => (f[k] ? f[k].value : null);
-      const totalH = num('total'), deepH = num('deep'), remH = num('rem');
-      const printed = (totalH != null && deepH != null && remH != null)
-        ? { deep: deepH * 60, light: (totalH - deepH - remH) * 60, rem: remH * 60 }
+      const totalH = num('total'), deepH = num('deep'), lightH = num('light'), remH = num('rem');
+      const bedM = num('bed'), wakeM = num('wake');
+      // the chart spans the night on the bed-to-wake clock, which survives OCR better than the printed total
+      const spanMin = (bedM != null && wakeM != null)
+        ? (((wakeM - bedM) + 1440) % 1440)
+        : (totalH != null ? Math.round(totalH * 60) : null);
+      const printed = (deepH != null && lightH != null && remH != null)
+        ? { deep: deepH * 60, light: lightH * 60, rem: remH * 60 }
         : null;
       let ext = null;
-      if (totalH != null) {
+      if (spanMin && spanMin > 60) {
         btn.textContent = 'عم اقرأ رسم المراحل...';
-        try { ext = await extractHypnogram(file, Math.round(totalH * 60)); }
+        try { ext = await extractHypnogram(file, spanMin); }
         catch (e) { ext = { ok: false, reason: String((e && e.message) || e) }; }
       }
       openScreenshotSheet(parsed, confidence, file.name, ext, printed);
