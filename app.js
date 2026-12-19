@@ -1,18 +1,19 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=56';
-import * as C from './coach.js?v=56';
-import * as CF from './coachfile.js?v=56';
-import * as H from './huawei.js?v=56';
-import * as O from './ocr.js?v=56';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=56';
-import * as N from './notify.js?v=56';
-import * as P from './push.js?v=56';
-import { makeZip } from './zip.js?v=56';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=56';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=56';
-import { scoreNight, scoreExplanation } from './score.js?v=56';
-import { awards, awardsBlock } from './awards.js?v=56';
-import * as Cloud from './cloud.js?v=56';
+import * as S from './store.js?v=57';
+import * as C from './coach.js?v=57';
+import * as CF from './coachfile.js?v=57';
+import * as H from './huawei.js?v=57';
+import * as O from './ocr.js?v=57';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=57';
+import * as N from './notify.js?v=57';
+import * as P from './push.js?v=57';
+import { makeZip } from './zip.js?v=57';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=57';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=57';
+import { scoreNight, scoreExplanation } from './score.js?v=57';
+import { awards, awardsBlock } from './awards.js?v=57';
+import * as Cloud from './cloud.js?v=57';
+import * as IL from './importlink.js?v=57';
 
 let state = S.load();
 
@@ -60,11 +61,34 @@ async function loadRepoNights() {
   } catch (e) { return 0; }
 }
 
+// a night can arrive as a link. Nothing happens to the device or the cloud until
+// he is signed in; then the nights merge, upload, and the fragment leaves the URL.
+async function applyImportLink() {
+  if (!pendingImport) return;
+  if (!Cloud.currentUser()) return;
+  const payload = pendingImport;
+  pendingImport = null;
+  const added = IL.mergeNights(state, payload.nights);
+  if (added) S.save(state);
+  try { await Cloud.push(state); } catch (e) { /* the device keeps it either way */ }
+  IL.stripHash();
+  render();
+  flash(added ? `انضافت ${S.nightsWord(added)}` : 'الليالي موجودة عندك أصلاً');
+}
+
+IL.payloadFromHash().then((p) => {
+  if (!p) return;
+  pendingImport = p;
+  if (Cloud.currentUser()) applyImportLink();
+  else flash('سجّل دخول بجوجل لتنضاف الليالي');
+});
+
 window.addEventListener('nomi:saved', () => Cloud.pushSoon(state));
 loadRepoNights().then((n) => { if (n) render(); });
-Cloud.onAuth((u) => { if (u) cloudSync(() => render()); });
-Cloud.completeRedirect().then((u) => { if (u) cloudSync(() => render()); });
+Cloud.onAuth((u) => { if (u) cloudSync(() => render()).then(applyImportLink); });
+Cloud.completeRedirect().then((u) => { if (u) cloudSync(() => render()).then(applyImportLink); });
 
+let pendingImport = null;
 let view = 'home';
 let tick = null;
 let importBuffer = null;
@@ -865,6 +889,7 @@ function renderSettings() {
       const u = await Cloud.signIn();
       if (!u) return; // redirect sign-in is leaving the page
       await cloudSync(() => render());
+      await applyImportLink();
       render();
       flash('تم الدخول وانزلت لياليك');
     } catch (e) { flash('ما زبط الدخول'); }
