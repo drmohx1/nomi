@@ -323,3 +323,6 @@ html,body{font-weight:400}
 .brow .k{font-size:13px;font-weight:300;color:var(--ink)}
 .brow .v{font-size:13px;text-align:end;font-variant-numeric:tabular-nums;color:var(--ink)}
 .brow .r{font-size:11.5px;text-align:end;color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* durations keep their Arabic units in the text face even inside a display hero */
+.hero bdi, .score bdi { font-family: 'Almarai', system-ui, sans-serif; letter-spacing: 0; }
