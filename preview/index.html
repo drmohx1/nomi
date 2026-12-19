@@ -32,6 +32,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 .hy svg{display:block;width:100%;height:auto}
 .marks{position:relative;height:14px;margin-top:6px;direction:ltr}
 .marks span{position:absolute;top:0;transform:translateX(-50%);font-family:'NUM';font-size:9.5px;letter-spacing:.06em;color:var(--grey2)}
+.marks span:first-child,.marks span:nth-child(2){color:var(--grey)}
 .legend{display:flex;gap:16px;margin-top:12px;justify-content:flex-start}
 .legend b{display:inline-flex;align-items:center;gap:6px;font-weight:400;font-family:'AR';font-size:11px;color:var(--grey)}
 .legend i{width:9px;height:9px;border-radius:2px;display:block}
@@ -60,7 +61,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 /* week */
 .wk .big{font-family:'NUM';font-size:54px;font-weight:700;line-height:1;letter-spacing:-.035em}
 .wk .cap{font-family:'AR';font-size:12px;color:var(--grey);margin-top:9px}
-.chart{position:relative;height:236px;margin-top:26px;display:flex;align-items:flex-end;gap:6px;direction:ltr}
+.chart{position:relative;height:236px;margin-top:26px;display:flex;align-items:flex-end;gap:6px;direction:rtl}
 .chart .nb{width:100%;max-width:34px;height:2px;background:#1B1E22;border-radius:2px}
 .chart .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
 .chart .b{max-width:34px}
@@ -69,8 +70,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 .chart .b u{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);text-decoration:none;font-family:'NUM';font-size:9.5px;color:var(--grey2)}
 .chart .goal{position:absolute;left:0;right:0;top:0;background:rgba(255,255,255,.03)}
 .chart .tgt{position:absolute;left:0;right:0;border-top:1px dashed #3A3E45}
-.chart .tgt b{position:absolute;top:-16px;left:2px;font-family:'AR';font-size:9.5px;font-weight:400;color:var(--grey2)}
-.days{display:flex;gap:6px;margin-top:8px;direction:ltr}
+.chart .tgt b{position:absolute;top:-16px;right:2px;font-family:'AR';font-size:9.5px;font-weight:400;color:var(--grey2)}
+.days{display:flex;gap:6px;margin-top:8px;direction:rtl}
 .days span{flex:1;text-align:center;font-family:'AR';font-size:10px;color:var(--grey2)}
 .days span.on{color:#C9CCD2}
 .wrows{margin-top:24px}
@@ -168,10 +169,12 @@ function marks(n){
   let t=f.getTime()+3600000;
   while(t<b){
     const h=new Date(t).getHours(), pct=((t-a)/(b-a))*100;
-    if(h%every===0&&pct>8&&pct<92) out.push(`<span style="left:${pct.toFixed(1)}%">${pad(h)}:00</span>`);
+    if(h%every===0&&pct>12&&pct<88) out.push(`<span style="left:${pct.toFixed(1)}%">${pad(h)}:00</span>`);
     t+=3600000;
   }
-  return `<div class="marks">${out.join('')}</div>`;
+  const ends=`<span style="left:0;transform:none">${clock(n.bedAt)}</span>`+
+             `<span style="left:100%;transform:none;margin-left:-24px">${clock(n.wakeAt)}</span>`;
+  return `<div class="marks">${ends}${out.join('')}</div>`;
 }
 
 function viewNight(){
@@ -256,10 +259,10 @@ function viewWeek(){
   </div>
   <div class="days">${labels}</div>
   <div class="wrows">
-    <div class="wr"><span class="k">دين النوم هالأسبوع</span><span class="v">${Math.round(debt*60)} د</span></div>
+    <div class="wr"><span class="k">دين النوم هالأسبوع</span><span class="v">${Math.round(debt*60)} دقيقة</span></div>
     <div class="wr"><span class="k">أطول ليلة</span><span class="v">${hm(NIGHTS[best].asleep)}</span></div>
     <div class="wr"><span class="k">ليالٍ تحت الهدف</span><span class="v">${under} من ${ks.length}</span></div>
-    <div class="wr"><span class="k">انتظام النهوض</span><span class="v">${spread} د</span></div>
+    <div class="wr"><span class="k">انتظام النهوض</span><span class="v">${spread} دقائق</span></div>
   </div>
   <div class="one"><div class="k">إشي واحد هالأسبوع</div>
     <p>قدّم دخولك عالفراش ${Math.round((TARGET-avg)*60)} دقيقة. ما تغيّر غير هذا.</p></div>`;
