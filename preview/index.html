@@ -116,31 +116,32 @@ const COL={deep:'var(--deep)',light:'var(--light)',rem:'var(--rem)',awake:'var(-
 const LBL={deep:'عميق',light:'خفيف',rem:'REM',awake:'صحوة'};
 const LVL={awake:3,rem:2,light:1,deep:0};
 
-// continuous step shape: one line running the whole night, filled underneath
+// the night as one continuous shape: a bar per stage segment at its own level,
+// joined by vertical links, so peaks are REM and valleys are deep
 function hypno(n, W, H, mini){
   const segs=(n.segments||[]).slice().sort((a,b)=>a.startMin-b.startMin);
   if(!segs.length) return '';
   const total=Math.max(...segs.map(s=>s.endMin))||1;
-  const top=mini?5:22, base=H-2;
+  const top=mini?5:18, base=H-4;
   const lane=(base-top)/4;
   const yOf=l=>top+(3-l)*lane+lane/2;
   const x=m=>(m/total)*W;
-  const sw=mini?2:3;
+  const bh=lane*(mini?0.62:0.52);
+  const sw=mini?1.6:2;
   let out='';
   for(let l=0;l<4;l++) out+=`<path d="M0 ${yOf(l).toFixed(1)}H${W}" stroke="#141619" stroke-width="1"/>`;
-  for(const s of segs){
-    const l=LVL[s.stage]; if(l===undefined) continue;
-    const x1=x(s.startMin), x2=x(s.endMin), y=yOf(l), c=COL[s.stage];
-    out+=`<path d="M${x1.toFixed(1)} ${y.toFixed(1)}H${x2.toFixed(1)}V${base.toFixed(1)}H${x1.toFixed(1)}Z" fill="${c}" opacity=".26"/>`;
-    out+=`<path d="M${x1.toFixed(1)} ${y.toFixed(1)}H${x2.toFixed(1)}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`;
-  }
   for(let i=0;i<segs.length-1;i++){
     const a=segs[i], b=segs[i+1];
     if(Math.abs(b.startMin-a.endMin)>1) continue;
     const la=LVL[a.stage], lb=LVL[b.stage];
     if(la===undefined||lb===undefined||la===lb) continue;
-    const cx=x(b.startMin).toFixed(1);
-    out+=`<path d="M${cx} ${yOf(la).toFixed(1)}V${yOf(lb).toFixed(1)}" stroke="${COL[b.stage]}" stroke-width="${sw}" stroke-linecap="round"/>`;
+    const cx=x(b.startMin), y1=Math.min(yOf(la),yOf(lb)), y2=Math.max(yOf(la),yOf(lb));
+    out+=`<path d="M${cx.toFixed(1)} ${y1.toFixed(1)}V${y2.toFixed(1)}" stroke="${COL[b.stage]}" stroke-width="${sw}" opacity=".55"/>`;
+  }
+  for(const s of segs){
+    const l=LVL[s.stage]; if(l===undefined) continue;
+    const x1=x(s.startMin), w=Math.max(1.5, x(s.endMin)-x1);
+    out+=`<rect x="${x1.toFixed(1)}" y="${(yOf(l)-bh/2).toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5" fill="${COL[s.stage]}"/>`;
   }
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" direction="ltr" role="img" aria-label="مراحل النوم عبر الليلة">${out}</svg>`;
 }
@@ -173,12 +174,12 @@ function viewNight(){
   const row=(id,val,pct)=>`<div class="sr"><span class="n"><i style="background:${COL[id]}"></i>${LBL[id]}</span>
       <span class="vv"><span class="v">${val}</span><span class="p">${pct}%</span></span></div>
     <div class="trk"><i style="width:${pct}%;background:${COL[id]}"></i></div>`;
-  return `<div class="top"><span class="micro">${k.replace(/-/g,'.')}</span></div>
+  return `<div class="top"><span class="micro">الليلة</span></div>
   <div class="hd">
-    <div><div class="big">${hm(n.asleep)}</div><div class="cap">${key(k)} · من <bdi dir="ltr">${clock(n.bedAt)}</bdi> إلى <bdi dir="ltr">${clock(n.wakeAt)}</bdi></div></div>
+    <div><div class="big">${hm(n.asleep)}</div><div class="cap">${key(k)} · <bdi dir="ltr">${clock(n.bedAt)}</bdi> – <bdi dir="ltr">${clock(n.wakeAt)}</bdi></div></div>
     <div class="l"><div class="sc">${n.score}</div><div class="sc2">درجة هواوي</div></div>
   </div>
-  <div class="hy">${hypno(n,340,196,false)}${marks(n)}
+  <div class="hy">${hypno(n,340,208,false)}${marks(n)}
     <div class="legend">
       <b><i style="background:var(--awake)"></i>صحوة</b>
       <b><i style="background:var(--rem)"></i>REM</b>
@@ -255,7 +256,7 @@ function viewLog(){
     return `<div class="lr">
       <div class="t"><span class="d">${key(k)}</span><span class="n">${hm(n.asleep)}</span></div>
       <div class="m"><span dir="rtl">من ${clock(n.bedAt)} إلى ${clock(n.wakeAt)}</span><span>درجة ${n.score}</span></div>
-      <div class="mini">${hypno(n,340,52,true)}</div>
+      <div class="mini">${hypno(n,340,56,true)}</div>
       <div class="sp"><b><i style="background:var(--deep)"></i>${hm(d/60)}</b><b><i style="background:var(--light)"></i>${hm(l/60)}</b><b><i style="background:var(--rem)"></i>${hm(r/60)}</b></div>
     </div>`;
   }).join('');
