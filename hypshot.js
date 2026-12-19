@@ -46,8 +46,8 @@ async function toCanvas(file) {
 // the plot is the block of stage colours. Its peaks are narrow and its valleys sparse,
 // so the box is grown out from the densest row and column, tolerating a few empty rows
 // (never a whole gap of page background) and stopping where the colour really ends.
-const GAP_ROWS = 6;
-const GAP_COLS = 10;
+const GAP_ROWS = 16;
+const GAP_COLS = 14;
 
 function grow(counts, peak, th, gapMax, lo, hi) {
   let a = peak, b = peak, gap = 0;
@@ -87,7 +87,7 @@ function findPlot(data, w, h) {
   let maxC = 0, xPeak = -1;
   for (let x = 0; x < w; x++) if (colCount[x] > maxC) { maxC = colCount[x]; xPeak = x; }
   if (!maxC) return null;
-  const [x0, x1] = grow(colCount, xPeak, Math.max(2, maxC * 0.08), GAP_COLS, 0, w - 1);
+  const [x0, x1] = grow(colCount, xPeak, Math.max(2, maxC * 0.05), GAP_COLS, 0, w - 1);
   if (x1 - x0 < 40) return null;
   return { x0, x1, y0, y1 };
 }
