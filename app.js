@@ -1,19 +1,20 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=65';
-import * as C from './coach.js?v=65';
-import * as CF from './coachfile.js?v=65';
-import * as H from './huawei.js?v=65';
-import * as O from './ocr.js?v=65';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=65';
-import * as N from './notify.js?v=65';
-import * as P from './push.js?v=65';
-import { makeZip } from './zip.js?v=65';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=65';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=65';
-import { scoreNight, scoreExplanation } from './score.js?v=65';
-import { awards, awardsBlock } from './awards.js?v=65';
-import * as Cloud from './cloud.js?v=65';
-import * as IL from './importlink.js?v=65';
+import * as S from './store.js?v=66';
+import * as C from './coach.js?v=66';
+import * as CF from './coachfile.js?v=66';
+import * as H from './huawei.js?v=66';
+import * as O from './ocr.js?v=66';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=66';
+import * as N from './notify.js?v=66';
+import * as P from './push.js?v=66';
+import { makeZip } from './zip.js?v=66';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=66';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=66';
+import { shape, shapeMarks, stageRows, legend } from './stagechart.js?v=66';
+import { scoreNight, scoreExplanation } from './score.js?v=66';
+import { awards, awardsBlock } from './awards.js?v=66';
+import * as Cloud from './cloud.js?v=66';
+import * as IL from './importlink.js?v=66';
 
 let state = S.load();
 // what the last cloud read actually did: shown in الإعدادات so the screen never
@@ -240,16 +241,18 @@ function renderHome() {
     const diffTxt = Math.abs(diff) < 0.05 ? 'مطابق للهدف'
       : (diff > 0 ? `فوق الهدف بـ${durL(diff)}` : `تحت الهدف بـ${durL(-diff)}`);
     h += `<p class="label">نوم ${S.dayLabel(last.key)}</p>
-      <div class="scoreblock">
-        <p class="scorelabel">درجة الليلة${srcScore != null ? ` · ${srcName}` : ''}</p>
-        <p class="score">${srcScore != null ? ar(srcScore) : (score ? ar(score.score) : '—')}</p>
-        <p class="scoresub">نوم <bdi dir="ltr">${dur(last.asleep)}</bdi> · الهدف <bdi dir="ltr">${dur(m.target)}</bdi> · ${diffTxt}</p>
+      <div class="hrow">
+        <div>
+          <p class="hbig">${dur(last.asleep)}</p>
+          <p class="hcap"><bdi dir="ltr">${S.hhmm(last.bedAt)}</bdi> – <bdi dir="ltr">${S.hhmm(last.wakeAt)}</bdi> · الهدف ${dur(m.target)}</p>
+        </div>
+        <div class="hside">
+          <p class="hsc">${srcScore != null ? ar(srcScore) : (score ? ar(score.score) : '—')}</p>
+          <p class="hsc2">${srcScore != null ? `درجة ${srcName}` : 'درجة الليلة'}</p>
+        </div>
       </div>
-      <div class="accentline"></div>
-      ${hypnogram(last) ? `<div class="hypwrap">${hypnogram(last)}</div>
-      ${axisMarks(last)}
-      <div class="hypaxis" dir="ltr"><span>${S.hhmm(last.bedAt)}</span><span>${S.hhmm(last.wakeAt)}</span></div>` : ''}
-      ${stageBlock(last)}
+      <div class="shapewrap">${shape(last, 340, 208)}${shapeMarks(last)}${legend(last)}</div>
+      ${stageRows(last)}
       ${srcScore == null && score ? scoreParts(score) : ''}
       ${splitLine(last)}
       ${cmsBlock(state, now, last, m)}
@@ -537,16 +540,18 @@ function renderLog() {
   } else {
     h += `<div style="margin-top:10px">` + nights.map((n) => {
       const d = C.derive(n);
-      return `<div class="rowline" data-key="${n.key}" style="cursor:pointer">
-        <span class="k">${S.dayLabel(n.key)}<br><bdi dir="ltr">${S.hhmm(n.bedAt)}</bdi> نوم · <bdi dir="ltr">${S.hhmm(n.wakeAt)}</bdi> صحوة</span>
-        <span class="v">${dur(d.asleep)}</span>
+      const sc = n.sourceScore != null ? n.sourceScore : n.score;
+      return `<div class="lrow" data-key="${n.key}">
+        <div class="lt"><span class="ld">${S.dayLabel(n.key)}</span><span class="ln">${dur(d.asleep)}</span></div>
+        <div class="lm"><span dir="rtl">من <bdi dir="ltr">${S.hhmm(n.bedAt)}</bdi> إلى <bdi dir="ltr">${S.hhmm(n.wakeAt)}</bdi></span><span>${sc != null ? `درجة ${ar(sc)}` : ''}</span></div>
+        <div class="lmini">${shape(n, 340, 84, true)}</div>
       </div>`;
     }).join('') + `</div>`;
   }
   h += `<div style="margin-top:26px"><button class="primary" id="addnight">سجّل ليلة</button></div>`;
   app.innerHTML = h;
   document.getElementById('addnight').addEventListener('click', () => openLogSheet({}));
-  app.querySelectorAll('.rowline').forEach((el) => el.addEventListener('click', () => openLogSheet({ editKey: el.dataset.key })));
+  app.querySelectorAll('.lrow').forEach((el) => el.addEventListener('click', () => openLogSheet({ editKey: el.dataset.key })));
   bindJournal();
 }
 
