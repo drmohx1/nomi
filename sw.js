@@ -1,5 +1,5 @@
 // sw.js — offline app shell. Data lives in localStorage, not here.
-const CACHE = 'nomi-v66';
+const CACHE = 'nomi-v67';
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './store.js', './coach.js', './coachfile.js', './chart.js', './hypno.js', './stagechart.js', './score.js', './cloud.js', './cloud-config.js', './huawei.js',
   './vendor/zip.min.js', './push.js', './ocr.js', './notify.js', './zip.js', './manifest.webmanifest',

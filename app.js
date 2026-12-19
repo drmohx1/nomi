@@ -1,20 +1,20 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=66';
-import * as C from './coach.js?v=66';
-import * as CF from './coachfile.js?v=66';
-import * as H from './huawei.js?v=66';
-import * as O from './ocr.js?v=66';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=66';
-import * as N from './notify.js?v=66';
-import * as P from './push.js?v=66';
-import { makeZip } from './zip.js?v=66';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=66';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=66';
-import { shape, shapeMarks, stageRows, legend } from './stagechart.js?v=66';
-import { scoreNight, scoreExplanation } from './score.js?v=66';
-import { awards, awardsBlock } from './awards.js?v=66';
-import * as Cloud from './cloud.js?v=66';
-import * as IL from './importlink.js?v=66';
+import * as S from './store.js?v=67';
+import * as C from './coach.js?v=67';
+import * as CF from './coachfile.js?v=67';
+import * as H from './huawei.js?v=67';
+import * as O from './ocr.js?v=67';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=67';
+import * as N from './notify.js?v=67';
+import * as P from './push.js?v=67';
+import { makeZip } from './zip.js?v=67';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=67';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=67';
+import { shape, shapeMarks, stageRows, legend } from './stagechart.js?v=67';
+import { scoreNight, scoreExplanation } from './score.js?v=67';
+import { awards, awardsBlock } from './awards.js?v=67';
+import * as Cloud from './cloud.js?v=67';
+import * as IL from './importlink.js?v=67';
 
 let state = S.load();
 // what the last cloud read actually did: shown in الإعدادات so the screen never
@@ -534,7 +534,7 @@ function openLogSheet({ fromOpen = false, editKey = null } = {}) {
 /* ---------------- log ---------------- */
 function renderLog() {
   const nights = S.sortedNights(state).reverse();
-  let h = head(true) + journalBlock();
+  let h = head(true);
   if (!nights.length) {
     h += `<p class="body" style="margin-top:18px;color:var(--dim)">ما في سجلات بعد.</p>`;
   } else {
@@ -548,6 +548,7 @@ function renderLog() {
       </div>`;
     }).join('') + `</div>`;
   }
+  h += journalBlock();
   h += `<div style="margin-top:26px"><button class="primary" id="addnight">سجّل ليلة</button></div>`;
   app.innerHTML = h;
   document.getElementById('addnight').addEventListener('click', () => openLogSheet({}));
