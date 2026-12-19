@@ -173,7 +173,7 @@ function marks(n){
     t+=3600000;
   }
   const ends=`<span style="left:0;transform:none">${clock(n.bedAt)}</span>`+
-             `<span style="left:100%;transform:none;margin-left:-24px">${clock(n.wakeAt)}</span>`;
+             `<span style="right:0;left:auto;transform:none">${clock(n.wakeAt)}</span>`;
   return `<div class="marks">${ends}${out.join('')}</div>`;
 }
 
