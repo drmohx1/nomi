@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0D12">
+<title>نومي — معاينة</title>
+<style>
+@font-face{font-family:'PlexA';src:url('../fonts/plex-arabic-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'PlexA';src:url('../fonts/plex-arabic-500.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'PlexA';src:url('../fonts/plex-arabic-700.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'PlexL';src:url('../fonts/plex-latin-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'PlexL';src:url('../fonts/plex-latin-500.woff2') format('woff2');font-weight:500;font-display:swap}
+:root{
+  --bg:#0B0D12; --surface:#12151D; --hair:#1E2330; --ink:#ECEEF4; --ink2:#A7AEC0; --dim:#6E7689;
+  --deep:#5B6EE1; --light:#8C93A8; --rem:#2FA98C; --awake:#C9A227; --accent:#8AA0FF;
+  --num:'PlexL'; --ui:'PlexA';
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui)}
+.wrap{max-width:390px;margin:0 auto;padding:26px 22px 40px}
+.top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:34px}
+.brand{font-size:15px;font-weight:700;letter-spacing:.01em}
+.tiny{font-size:12px;color:var(--dim)}
+.date{font-size:13px;color:var(--ink2);margin-bottom:6px}
+.hero{font-family:var(--num);font-size:86px;line-height:.95;font-weight:400;letter-spacing:-.02em;margin:2px 0 0;font-variant-numeric:tabular-nums}
+.hero .u{font-family:var(--ui);font-size:15px;color:var(--dim);margin-inline-start:8px;letter-spacing:0}
+.coach{font-size:17px;line-height:1.65;margin:22px 0 0;color:var(--ink)}
+.coach b{font-weight:500;color:#fff}
+.fact{font-size:13px;color:var(--ink2);margin:10px 0 0;line-height:1.6}
+.rule{height:1px;background:var(--hair);margin:26px 0}
+.hypo{width:100%;height:118px;display:block}
+.axis{display:flex;justify-content:space-between;font-family:var(--num);font-size:11px;color:var(--dim);margin-top:8px}
+.rows{display:flex;flex-direction:column;gap:14px;margin-top:24px}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.row .k{font-size:14px;color:var(--ink2)}
+.row .v{font-family:var(--num);font-size:17px;font-variant-numeric:tabular-nums}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-inline-end:8px;vertical-align:middle}
+.note{font-size:13px;line-height:1.75;color:var(--ink2);margin:18px 0 0}
+.note strong{color:var(--ink);font-weight:500}
+.logrow{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--hair)}
+.logrow:first-child{border-top:1px solid var(--hair)}
+.logrow .d{font-size:14px;color:var(--ink2)}
+.logrow .t{font-family:var(--num);font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.logrow .s{font-family:var(--num);font-size:13px;color:var(--dim);margin-top:4px}
+.bar{height:6px;border-radius:3px;overflow:hidden;display:flex;margin-top:10px;background:#171B25}
+.bar i{display:block;height:100%}
+.week .big{font-family:var(--num);font-size:56px;line-height:1;margin:6px 0 0;letter-spacing:-.02em}
+.week p{font-size:16px;line-height:1.7;color:var(--ink);margin:16px 0 0}
+.week .one{font-size:15px;line-height:1.7;color:var(--ink2);margin-top:22px;padding-top:18px;border-top:1px solid var(--hair)}
+.week .one b{color:var(--ink);font-weight:500}
+.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(11,13,18,.92);backdrop-filter:blur(8px);border-top:1px solid var(--hair)}
+.nav .in{max-width:390px;margin:0 auto;display:flex;justify-content:space-around;padding:12px 0 18px;font-size:12px;color:var(--dim)}
+.nav .in .on{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="nav"><div class="in">
+  <span id="n1">الليلة</span><span id="n2">السجل</span><span id="n3">الأسبوع</span>
+</div></div>
+<script>
+const NIGHTS = {"2026-12-17": {"key": "2026-12-17", "bedAt": "2026-12-17T05:52:00.000Z", "wakeAt": "2026-12-17T11:40:00.000Z", "asleep": 5.8, "inBed": 5.8, "deep": 2.3167, "light": 2.45, "rem": 1.0333, "score": 85, "sourceScore": 85, "source": "huawei", "savedAt": "2026-12-19T04:40:00.000Z", "extras": {"hr": 57, "hrv": 64, "spo2": 98, "rr": 17, "continuity": 100}, "segments": [{"stage": "light", "startMin": 0, "endMin": 7}, {"stage": "deep", "startMin": 7, "endMin": 39}, {"stage": "light", "startMin": 39, "endMin": 61}, {"stage": "deep", "startMin": 61, "endMin": 82}, {"stage": "light", "startMin": 82, "endMin": 93}, {"stage": "rem", "startMin": 93, "endMin": 104}, {"stage": "light", "startMin": 104, "endMin": 122}, {"stage": "rem", "startMin": 122, "endMin": 133}, {"stage": "light", "startMin": 133, "endMin": 143}, {"stage": "rem", "startMin": 143, "endMin": 153}, {"stage": "deep", "startMin": 153, "endMin": 208}, {"stage": "light", "startMin": 208, "endMin": 222}, {"stage": "rem", "startMin": 222, "endMin": 252}, {"stage": "light", "startMin": 252, "endMin": 301}, {"stage": "deep", "startMin": 301, "endMin": 332}, {"stage": "light", "startMin": 332, "endMin": 348}], "stageTotals": {"deep": 139, "light": 147, "rem": 62}}, "2026-12-19": {"key": "2026-12-19", "bedAt": "2026-12-19T04:42:00.000Z", "wakeAt": "2026-12-19T11:35:00.000Z", "asleep": 6.8833, "inBed": 6.8833, "deep": 2.0333, "light": 3.3333, "rem": 1.5167, "score": 86, "sourceScore": 86, "source": "huawei", "savedAt": "2026-12-19T11:36:00.000Z", "extras": {"hr": 58, "hrv": 71, "spo2": 98, "rr": 16, "continuity": 100, "napMin": 158, "napStart": "2026-12-19T02:50:00.000Z", "napEnd": "2026-12-19T05:28:00.000Z", "totalSleepMin": 571}, "segments": [{"stage": "light", "startMin": 0, "endMin": 7}, {"stage": "rem", "startMin": 7, "endMin": 16}, {"stage": "deep", "startMin": 16, "endMin": 60}, {"stage": "light", "startMin": 60, "endMin": 96}, {"stage": "rem", "startMin": 96, "endMin": 104}, {"stage": "light", "startMin": 104, "endMin": 114}, {"stage": "rem", "startMin": 114, "endMin": 144}, {"stage": "light", "startMin": 144, "endMin": 162}, {"stage": "deep", "startMin": 162, "endMin": 212}, {"stage": "light", "startMin": 212, "endMin": 254}, {"stage": "rem", "startMin": 254, "endMin": 276}, {"stage": "deep", "startMin": 276, "endMin": 304}, {"stage": "light", "startMin": 304, "endMin": 347}, {"stage": "rem", "startMin": 347, "endMin": 369}, {"stage": "light", "startMin": 369, "endMin": 413}], "stageTotals": {"deep": 122, "light": 200, "rem": 91}}};
+const pad = n => String(n).padStart(2,'0');
+const hm = h => { const t = Math.round(Math.abs(h)*60); return Math.floor(t/60)+':'+pad(t%60); };
+const DAY = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const key = k => { const d = new Date(k+'T12:00:00'); return DAY[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]; };
+const clock = iso => { const d = new Date(iso); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+const sum = (n, st) => (n.segments||[]).filter(s=>s.stage===st).reduce((a,s)=>a+(s.endMin-s.startMin),0);
+
+function hypno(n){
+  const segs = n.segments||[]; const total = segs.reduce((a,s)=>Math.max(a,s.endMin),0)||1;
+  const W=346, H=96, lane={awake:8, rem:30, light:52, deep:74};
+  let out='';
+  for (let i=0;i<segs.length;i++){
+    const s=segs[i]; const x=(s.startMin/total)*W; const w=Math.max(((s.endMin-s.startMin)/total)*W-2,2);
+    const c = s.stage==='deep'?'var(--deep)':s.stage==='rem'?'var(--rem)':s.stage==='awake'?'var(--awake)':'var(--light)';
+    out += '<rect x="'+x.toFixed(1)+'" y="'+lane[s.stage]+'" width="'+w.toFixed(1)+'" height="12" rx="6" fill="'+c+'"/>';
+  }
+  // thin connectors between consecutive stages, so the night reads as one shape
+  for (let i=1;i<segs.length;i++){
+    const a=segs[i-1], b=segs[i]; if(a.stage===b.stage) continue;
+    const x=(b.startMin/total)*W;
+    out += '<line x1="'+x.toFixed(1)+'" y1="'+lane[a.stage]+'" x2="'+x.toFixed(1)+'" y2="'+lane[b.stage]+'" stroke="#252B3A" stroke-width="1.5"/>';
+  }
+  return '<svg class="hypo" viewBox="0 0 '+W+' 96" preserveAspectRatio="none">'+out+'</svg>';
+}
+
+function viewNight(){
+  const k = Object.keys(NIGHTS).sort().pop(); const n = NIGHTS[k];
+  const deep=sum(n,'deep'), light=sum(n,'light'), rem=sum(n,'rem');
+  const target=7.5, gap=target-n.asleep;
+  const bed=clock(n.bedAt), wake=clock(n.wakeAt);
+  const coach = gap>0
+    ? 'نمت <b>'+hm(n.asleep)+'</b> وهدفك '+hm(target)+'، ناقصك <b>'+Math.round(gap*60)+' دقيقة</b>. الليلة دخولك عالفراش قبل <b>'+bed+'</b> بيدخّلك بالهدف.'
+    : 'نمت <b>'+hm(n.asleep)+'</b> وفوق هدفك بـ<'+'b>'+hm(-gap)+'</b>. حافظ على نفس وقت النهوض اليوم.';
+  return `
+  <div class="top"><span class="brand">نومي</span><span class="tiny">معاينة التصميم</span></div>
+  <div class="date">نوم ${key(k)}</div>
+  <div class="hero">${hm(n.asleep)}<span class="u">ساعة</span></div>
+  <p class="coach">${coach}</p>
+  <p class="fact">من ${bed} إلى ${wake} · درجة هواوي ${n.score} · نبض ${n.extras.hr} · HRV ${n.extras.hrv}</p>
+  <div class="rule"></div>
+  ${hypno(n)}
+  <div class="axis"><span>${bed}</span><span>${wake}</span></div>
+  <div class="rows">
+    <div class="row"><span class="k"><span class="dot" style="background:var(--deep)"></span>عميق</span><span class="v">${hm(deep/60)}</span></div>
+    <div class="row"><span class="k"><span class="dot" style="background:var(--light)"></span>خفيف</span><span class="v">${hm(light/60)}</span></div>
+    <div class="row"><span class="k"><span class="dot" style="background:var(--rem)"></span>REM</span><span class="v">${hm(rem/60)}</span></div>
+  </div>
+  <p class="note"><strong>ليلة واحدة ما بتحكي قصة.</strong> بعد ثلاث ليالٍ بصير عندك خط ومقارنة.</p>`;
+}
+
+function viewLog(){
+  const ks = Object.keys(NIGHTS).sort().reverse();
+  const rows = ks.map(k=>{
+    const n=NIGHTS[k]; const d=sum(n,'deep'), l=sum(n,'light'), r=sum(n,'rem');
+    const tot=(d+l+r)||1;
+    return `<div class="logrow"><div>
+      <div class="d">${key(k)}</div>
+      <div class="s">${clock(n.bedAt)} — ${clock(n.wakeAt)} · ${n.score}</div>
+      <div class="bar"><i style="width:${(d/tot*100).toFixed(1)}%;background:var(--deep)"></i><i style="width:${(l/tot*100).toFixed(1)}%;background:var(--light)"></i><i style="width:${(r/tot*100).toFixed(1)}%;background:var(--rem)"></i></div>
+    </div><div class="t">${hm(n.asleep)}</div></div>`;
+  }).join('');
+  return `
+  <div class="top"><span class="brand">السجل</span><span class="tiny">ليلتان</span></div>
+  ${rows}
+  <p class="note">كل ليلة بسطرها: الوقت اللي نمته، ووقت الفراش والنهوض، وشكل المراحل.</p>`;
+}
+
+function viewWeek(){
+  const ks = Object.keys(NIGHTS).sort();
+  const vals = ks.map(k=>NIGHTS[k].asleep);
+  const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+  const wakes = ks.map(k=>clock(NIGHTS[k].wakeAt)).sort();
+  const spread = (()=>{ const m = wakes.map(w=>{const [h,mi]=w.split(':').map(Number); return h*60+mi;}); return Math.max(...m)-Math.min(...m); })();
+  return `
+  <div class="top"><span class="brand">الأسبوع</span><span class="tiny">ليلتان</span></div>
+  <div class="week">
+    <div class="date">متوسط نومك</div>
+    <div class="big">${hm(avg)}</div>
+    <p>نمت ليلتين مسجّلتين، متوسط ${hm(avg)} مقابل هدف ${hm(7.5)}. نهوضك ثابت خلال ${spread} دقائق — هذا أحسن شي بعادتك.</p>
+    <div class="one"><b>إشي واحد هالأسبوع:</b> قدّم دخولك عالفراش ${Math.round((7.5-avg)*60)} دقيقة. ما تغيّر غير هذا.</div>
+  </div>`;
+}
+
+const which = new URLSearchParams(location.search).get('v') || 'night';
+document.getElementById('app').innerHTML = which==='log'?viewLog():which==='week'?viewWeek():viewNight();
+document.getElementById(which==='log'?'n2':which==='week'?'n3':'n1').className='on';
+</script>
+</body></html>
