@@ -8,7 +8,8 @@ import * as N from './notify.js';
 import * as P from './push.js';
 import { makeZip } from './zip.js';
 import { lineChart, nightsSeries, chartCaption } from './chart.js';
-import { hypnogram, stageBlock } from './hypno.js';
+import { hypnogram, stageBlock, totalsOf } from './hypno.js';
+import { scoreNight, scoreExplanation } from './score.js';
 import * as Cloud from './cloud.js';
 
 let state = S.load();
@@ -91,6 +92,7 @@ function renderHome() {
   const ce = last ? CF.night(last.key) : null;
   const homeRead = ce ? (ce.read || ce.analysis || '') : '';
   const series14 = nightsSeries(state, 14, now);
+  const score = last ? scoreNight(state, last, CF.commitments(), now) : null;
 
   let h = head(false);
 
@@ -115,13 +117,16 @@ function renderHome() {
     const diffTxt = Math.abs(diff) < 0.05 ? 'مطابق للهدف'
       : (diff > 0 ? `فوق الهدف بـ${S.fmtDurLong(diff)}` : `تحت الهدف بـ${S.fmtDurLong(-diff)}`);
     h += `<p class="label">نوم ${S.dayLabel(last.key)}</p>
-      <div class="plot">
-        <div class="hero"><b>${S.fmtDur(last.asleep)}</b><span>الهدف ${S.fmtDur(m.target)} · ${diffTxt}</span></div>
-        ${lineChart(series14, m.target)}
+      <div class="scoreblock">
+        <p class="scorelabel">درجة الليلة</p>
+        <p class="score">${score ? ar(score.score) : '—'}</p>
+        <p class="scoresub">نوم <bdi>${S.fmtDur(last.asleep)}</bdi> · الهدف <bdi>${S.fmtDur(m.target)}</bdi> · ${diffTxt}</p>
       </div>
-      <div class="axis">${chartCaption(series14, m.target)} · آخر نقطة ليلة ${S.shortLabel(last.key)}</div>
-      ${hypnogram(last) ? `<div class="hypwrap">${hypnogram(last)}</div>` : ''}
+      <div class="accentline"></div>
+      ${hypnogram(last) ? `<div class="hypwrap">${hypnogram(last)}</div>
+      <div class="hypaxis"><span>${S.hhmm(last.bedAt)}</span><span>${S.hhmm(last.wakeAt)}</span></div>` : ''}
       ${stageBlock(last)}
+      ${score ? scoreParts(score) : ''}
       ${splitLine(last)}
       ${cmsBlock(state, now, last, m)}
       ${homeRead ? `<hr class="hair"><p class="body">${esc(homeRead)}</p>` : ''}
@@ -486,6 +491,17 @@ function splitLine(night) {
   const d1 = (a.wake - a.bed) / 3600e3;
   const d2 = (b.wake - b.bed) / 3600e3;
   return `<p class="small" style="margin-top:12px">مقسوم على الفجر: ${S.fmtDur(d1)} قبله، ${S.fmtDur(d2)} بعده. الفترة بينهم صحيت فيها للفجر — مش محسوبة على نومك ولا ضدك.</p>`;
+}
+
+function scoreParts(sc) {
+  const rows = sc.parts.filter((p) => p.value != null).map((p) => `<div class="sp">
+    <span class="k">${esc(p.label)}</span>
+    <span class="bar"><i style="width:${Math.round(p.value * 100)}%"></i></span>
+    <span class="n">${Math.round(p.value * 100)}</span>
+  </div>`).join('');
+  return `<div class="scoreparts">${rows}</div>
+    <p class="axis" style="margin-top:8px">الدرجة من هالحزم، وكل حزمة بتوزن. اضغط لتشوف كيف بتنحسب.</p>
+    <details class="why"><summary>كيف بتنحسب الدرجة</summary><p class="small">${esc(scoreExplanation())}</p></details>`;
 }
 
 /* ---------------- commitments on the home screen ---------------- */
