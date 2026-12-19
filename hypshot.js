@@ -43,9 +43,26 @@ async function toCanvas(file) {
   return { c, w: bmp.width, h: bmp.height };
 }
 
-// the plot is the dense block of stage colours: find the densest row and column,
-// then grow out from each while the band stays dense. Legend dots and text are sparse
-// and cannot pull the box open the way a global min/max does.
+// the plot is the block of stage colours. Its peaks are narrow and its valleys sparse,
+// so the box is grown out from the densest row and column, tolerating a few empty rows
+// (never a whole gap of page background) and stopping where the colour really ends.
+const GAP_ROWS = 6;
+const GAP_COLS = 10;
+
+function grow(counts, peak, th, gapMax, lo, hi) {
+  let a = peak, b = peak, gap = 0;
+  for (let i = peak; i > lo; i--) {
+    if (counts[i - 1] >= th) { a = i - 1; gap = 0; }
+    else if (++gap > gapMax) break;
+  }
+  gap = 0;
+  for (let i = peak; i < hi; i++) {
+    if (counts[i + 1] >= th) { b = i + 1; gap = 0; }
+    else if (++gap > gapMax) break;
+  }
+  return [a, b];
+}
+
 function findPlot(data, w, h) {
   const rowCount = new Int32Array(h);
   for (let y = 0; y < h; y++) {
@@ -57,11 +74,8 @@ function findPlot(data, w, h) {
   let maxR = 0, yPeak = -1;
   for (let y = 0; y < h; y++) if (rowCount[y] > maxR) { maxR = rowCount[y]; yPeak = y; }
   if (!maxR) return null;
-  const rTh = Math.max(3, maxR * 0.25);
-  let y0 = yPeak, y1 = yPeak;
-  while (y0 > 0 && rowCount[y0 - 1] >= rTh) y0--;
-  while (y1 < h - 1 && rowCount[y1 + 1] >= rTh) y1++;
-  if (y1 - y0 < 15) return null;
+  const [y0, y1] = grow(rowCount, yPeak, Math.max(2, maxR * 0.05), GAP_ROWS, 0, h - 1);
+  if (y1 - y0 < 20) return null;
 
   const colCount = new Int32Array(w);
   for (let y = y0; y <= y1; y++) {
@@ -73,10 +87,7 @@ function findPlot(data, w, h) {
   let maxC = 0, xPeak = -1;
   for (let x = 0; x < w; x++) if (colCount[x] > maxC) { maxC = colCount[x]; xPeak = x; }
   if (!maxC) return null;
-  const cTh = Math.max(3, maxC * 0.2);
-  let x0 = xPeak, x1 = xPeak;
-  while (x0 > 0 && colCount[x0 - 1] >= cTh) x0--;
-  while (x1 < w - 1 && colCount[x1 + 1] >= cTh) x1++;
+  const [x0, x1] = grow(colCount, xPeak, Math.max(2, maxC * 0.08), GAP_COLS, 0, w - 1);
   if (x1 - x0 < 40) return null;
   return { x0, x1, y0, y1 };
 }
