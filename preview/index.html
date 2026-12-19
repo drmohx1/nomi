@@ -68,7 +68,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'AR',system
 .chart .b u{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);text-decoration:none;font-family:'NUM';font-size:9.5px;color:var(--grey2)}
 .chart .goal{position:absolute;left:0;right:0;top:0;background:rgba(255,255,255,.03)}
 .chart .tgt{position:absolute;left:0;right:0;border-top:1px dashed #3A3E45}
-.chart .tgt b{position:absolute;top:-15px;right:0;font-family:'AR';font-size:9.5px;font-weight:400;color:var(--grey2)}
+.chart .tgt b{position:absolute;top:-16px;left:2px;font-family:'AR';font-size:9.5px;font-weight:400;color:var(--grey2)}
 .days{display:flex;gap:6px;margin-top:8px;direction:ltr}
 .days span{flex:1;text-align:center;font-family:'AR';font-size:10px;color:var(--grey2)}
 .days span.on{color:#C9CCD2}
@@ -234,7 +234,7 @@ function viewWeek(){
   const wakes=ks.map(k=>{const [h,m]=clock(NIGHTS[k].wakeAt).split(':').map(Number);return h*60+m;});
   const spread=Math.max(...wakes)-Math.min(...wakes);
   const days=lastDays();
-  const MAX=9, H=236;
+  const MAX=Math.max(8.5, Math.max(...vals)*1.14), H=236;
   const bars=days.map(({night})=>{
     if(!night) return `<div class="col"><div class="b" style="height:0"></div></div>`;
     const h=Math.max(4,Math.min(1,night.asleep/MAX)*H);
