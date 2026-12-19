@@ -3,7 +3,8 @@ import * as S from './store.js?v=32';
 import * as C from './coach.js?v=32';
 import * as CF from './coachfile.js?v=32';
 import * as H from './huawei.js?v=32';
-import * as O from './ocr.js?v=32';
+import * as O from './ocr.js?v=34';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=34';
 import * as N from './notify.js?v=32';
 import * as P from './push.js?v=32';
 import { makeZip } from './zip.js?v=32';
@@ -872,7 +873,19 @@ function renderSettings() {
     try {
       const { text, confidence } = await O.recognize(file);
       const parsed = O.parseSleepScreen(text);
-      openScreenshotSheet(parsed, confidence, file.name);
+      const f = parsed.fields || {};
+      const num = (k) => (f[k] ? f[k].value : null);
+      const totalH = num('total'), deepH = num('deep'), remH = num('rem');
+      const printed = (totalH != null && deepH != null && remH != null)
+        ? { deep: deepH * 60, light: (totalH - deepH - remH) * 60, rem: remH * 60 }
+        : null;
+      let ext = null;
+      if (totalH != null) {
+        btn.textContent = 'عم اقرأ رسم المراحل...';
+        try { ext = await extractHypnogram(file, Math.round(totalH * 60)); }
+        catch (e) { ext = { ok: false, reason: String((e && e.message) || e) }; }
+      }
+      openScreenshotSheet(parsed, confidence, file.name, ext, printed);
     } catch (e) {
       flash('ما قدرت أقرأ الصورة: ' + ((e && e.message) || e));
     }
@@ -974,7 +987,8 @@ function downloadCSV() {
 }
 
 /* ---------------- screenshot preview ---------------- */
-function openScreenshotSheet(parsed, ocrConf, fileName) {
+function openScreenshotSheet(parsed, ocrConf, fileName, ext, printed) {
+  const cmp = compareTotals(ext, printed);
   const f = parsed.fields || {};
   const get = (k) => (f[k] ? f[k].value : null);
   const conf = (k) => (f[k] ? f[k].conf : null);
@@ -1009,6 +1023,12 @@ function openScreenshotSheet(parsed, ocrConf, fileName) {
       [parsed.extras.hr != null ? `نبض ${ar(parsed.extras.hr)}` : '', parsed.extras.hrv != null ? `HRV ${ar(parsed.extras.hrv)}` : '',
        parsed.extras.spo2 != null ? `SpO2 ${ar(parsed.extras.spo2)}٪` : '', parsed.extras.rr != null ? `تنفس ${ar(parsed.extras.rr)}` : '',
        parsed.extras.wokeCount != null ? `صحوات ${ar(parsed.extras.wokeCount)}` : ''].filter(Boolean).join(' · ')}</span></div>` : ''}
+
+    ${ext && ext.ok ? `<div class="hypread">
+      <p class="label">من الرسم</p>
+      <p class="small">عميق ${dur(ext.totals.deep / 60)} · خفيف ${dur(ext.totals.light / 60)} · REM ${dur(ext.totals.rem / 60)}${ext.awakeMin > 3 ? ` · صحوة ${dur(ext.awakeMin / 60)}` : ''}</p>
+      ${cmp.ok ? '<p class="small">الرسم بيطابق الأرقام المطبوعة، وبينحفط مع الليلة.</p>' : `<p class="small strict">الرسم ما بيطابق الأرقام: ${cmp.rows.filter((r) => r.bad).map((r) => `${r.stage === 'deep' ? 'عميق' : r.stage === 'light' ? 'خفيف' : 'REM'} ${ar(Math.round(r.got))} بدل ${ar(Math.round(r.want))} د`).join('، ')}. بحفط الليلة بدون رسم مراحل، أنضف من رسم غلط.</p>`}
+    </div>` : (ext && ext.reason ? `<p class="small">الرسم ما انقرأ: ${esc(ext.reason)}. بتنحفظ الليلة بأرقامها بدون شكل.</p>` : '')}
 
     ${parsed.notes && parsed.notes.length ? `<ul class="clean">${parsed.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
     <details><summary>نص القراءة الخام</summary><div class="quote">${esc(parsed.text || '')}</div></details>
@@ -1045,6 +1065,10 @@ function openScreenshotSheet(parsed, ocrConf, fileName) {
     const rem = q('o_rem').value ? +q('o_rem').value : null;
     const score = q('o_score').value ? +q('o_score').value : null;
     const night = O.nightFromFields({ dateKey, bedMins, wakeMins, asleepH: total, deepH: deep, remH: rem, score, extras: parsed.extras });
+    if (ext && ext.ok && cmp.ok) {
+      night.segments = ext.segments;
+      night.stageTotals = { deep: ext.totals.deep, light: ext.totals.light, rem: ext.totals.rem };
+    }
     if (total != null && total > night.inBed + 0.01) return flash('إجمالي النوم أكبر من وقت الفراش — راجع القيم');
     S.putNight(state, night);
     S.save(state);
