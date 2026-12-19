@@ -10,9 +10,9 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:Plex,system-u
 .wrap{max-width:520px;margin:0 auto;padding:20px 22px 0}
 .top{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
 .date{margin:26px 0 0;font-size:14px;color:var(--dim)}
-.plot{position:relative;margin:10px 0 0}
+.plot{position:relative;margin:6px 0 0;padding-top:78px;border-bottom:1px solid var(--hair)}
 .plot svg{display:block;width:100%;height:auto}
-.hero{position:absolute;top:6px;inset-inline-start:0;background:rgba(250,246,240,.86);padding:2px 10px 4px 0}
+.hero{position:absolute;top:0;inset-inline-start:0;padding:0 0 6px 0}
 .hero b{display:block;font-size:46px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .hero span{display:block;margin-top:6px;font-size:13px;color:var(--dim)}
 .axis{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:4px}
@@ -35,19 +35,17 @@ nav a.on{color:var(--ink);font-weight:500}
 <p class="date">نوم الجمعة 18 ديسمبر</p>
 
 <div class="plot">
-  <svg viewBox="0 0 340 190" preserveAspectRatio="none">
-    <rect x="0" y="52" width="340" height="34" fill="#EFE4D3"/>
-    <line x1="0" y1="69" x2="340" y2="69" stroke="#C9B79E" stroke-dasharray="4 4" stroke-width="1"/>
-    <polyline fill="none" stroke="#17140F" stroke-width="2" stroke-linejoin="round"
-      points="12,96 38,104 64,72 90,88 116,60 142,78 168,92 194,70 220,84 246,100 272,66 298,74 324,62"/>
-    <circle cx="324" cy="62" r="5.5" fill="#B4612B"/>
-    <circle cx="324" cy="62" r="10" fill="none" stroke="#B4612B" stroke-opacity=".35"/>
-    <text x="8" y="186" font-size="10" fill="#7C756C" font-family="Plex">1</text>
-    <text x="322" y="186" font-size="10" fill="#7C756C" font-family="Plex">14</text>
+  <svg viewBox="0 0 340 150" preserveAspectRatio="none">
+    <rect x="0" y="34" width="340" height="30" fill="#EFE4D3"/>
+    <line x1="0" y1="49" x2="340" y2="49" stroke="#C9B79E" stroke-dasharray="4 4" stroke-width="1"/>
+    <polyline fill="none" stroke="#17140F" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"
+      points="12,86 38,96 64,58 90,74 116,40 142,66 168,80 194,54 220,70 246,92 272,46 298,60 324,38"/>
+    <circle cx="324" cy="38" r="5" fill="#B4612B"/>
+    <circle cx="324" cy="38" r="10" fill="none" stroke="#B4612B" stroke-opacity=".35"/>
   </svg>
   <div class="hero"><b>7 س 05 د</b><span>الهدف 7 س 30 د · تحت الهدف بـ25 د</span></div>
 </div>
-<div class="axis"><span>آخر 14 ليلة · الشريط المظلل هو نطاق هدفك</span><span>18/12</span></div>
+<div class="axis"><span>آخر 14 ليلة · الشريط المظلل هو نطاق هدفك · آخر نقطة هي ليلة 18/12</span></div>
 
 <p class="split">مقسوم على الفجر: <b>4 س 50 د</b> قبله، <b>2 س 15 د</b> بعده. الفترة بينهم صحيت فيها للفجر — مش محسوبة على نومك ولا ضدك.</p>
 
