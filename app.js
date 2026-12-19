@@ -1,21 +1,24 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=63';
-import * as C from './coach.js?v=63';
-import * as CF from './coachfile.js?v=63';
-import * as H from './huawei.js?v=63';
-import * as O from './ocr.js?v=63';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=63';
-import * as N from './notify.js?v=63';
-import * as P from './push.js?v=63';
-import { makeZip } from './zip.js?v=63';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=63';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=63';
-import { scoreNight, scoreExplanation } from './score.js?v=63';
-import { awards, awardsBlock } from './awards.js?v=63';
-import * as Cloud from './cloud.js?v=63';
-import * as IL from './importlink.js?v=63';
+import * as S from './store.js?v=64';
+import * as C from './coach.js?v=64';
+import * as CF from './coachfile.js?v=64';
+import * as H from './huawei.js?v=64';
+import * as O from './ocr.js?v=64';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=64';
+import * as N from './notify.js?v=64';
+import * as P from './push.js?v=64';
+import { makeZip } from './zip.js?v=64';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=64';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=64';
+import { scoreNight, scoreExplanation } from './score.js?v=64';
+import { awards, awardsBlock } from './awards.js?v=64';
+import * as Cloud from './cloud.js?v=64';
+import * as IL from './importlink.js?v=64';
 
 let state = S.load();
+// what the last cloud read actually did: shown in الإعدادات so the screen never
+// leaves him guessing whether it is on cloud data or local data
+let syncState = { status: 'idle', nights: null, at: null, error: null };
 
 // sync: pull once after sign-in, merge into what is on this device, then stay live
 async function cloudSync(cb) {
@@ -24,6 +27,7 @@ async function cloudSync(cb) {
   if (!u) return;
   try {
     const remote = await Cloud.pull();
+    syncState = { status: 'ok', nights: remote ? Object.keys(remote.nights || {}).length : 0, at: new Date(), error: null };
     if (remote) {
       const merged = Cloud.mergeStates(state, remote);
       if (JSON.stringify(merged) !== JSON.stringify(state)) { state = merged; S.save(state); }
@@ -36,7 +40,9 @@ async function cloudSync(cb) {
       S.save(state);
       if (typeof cb === 'function') cb();
     });
-  } catch (e) { /* offline: the device keeps working */ }
+  } catch (e) {
+    syncState = { status: 'error', nights: null, at: new Date(), error: (e && e.code) || (e && e.message) || 'خطأ' };
+    /* offline: the device keeps working */ }
 }
 // nights.json ships with the app and is merged on every load: a night already on the
 // device is kept unless the incoming one is explicitly newer, and nothing is deleted.
@@ -99,9 +105,17 @@ IL.payloadFromHash().then((p) => {
   else { view = 'settings'; render(); }
 });
 
+// ask the browser for a new worker on every open, so an installed app stops serving
+// an old bundle after a deploy
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistration().then((r) => { if (r) r.update().catch(() => {}); }).catch(() => {});
+}
 window.addEventListener('nomi:saved', () => Cloud.pushSoon(state));
 loadRepoNights().then((n) => { if (n) render(); });
 Cloud.onAuth((u) => { if (u) cloudSync(() => render()).then(applyImportLink); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Cloud.currentUser()) cloudSync(() => render());
+});
 Cloud.completeRedirect().then((u) => { if (u) cloudSync(() => render()).then(applyImportLink); });
 
 let pendingImport = null;
@@ -838,6 +852,12 @@ function renderSettings() {
       ${pendingImport && !u ? '<p class="small" style="margin:0 0 12px;color:var(--accent)">عندك ليالي جاهزة تنضاف. سجّل دخول بجوجل وبتنضاف لحالها.</p>' : ''}
       ${u ? `<div class="rowline"><span class="k">مسجّل</span><span class="v" style="font-size:14px">${esc(u.email || '')}</span></div>
              <p class="small" style="margin:8px 0 4px">المزامنة شغّالة: كل ليلة بتنحفط عندك بالأول، وبتنرفع لمشروعك بعدها، وبتنزل على أي جهاز تسجّل دخول عليه.</p>
+             <p class="small" style="margin:8px 0 4px">${syncState.status === 'ok'
+               ? `آخر قراءة من السحابة: ${S.nightsWord(syncState.nights)}`
+               : syncState.status === 'error'
+                 ? `آخر قراءة فشلت: ${esc(String(syncState.error))}`
+                 : 'ما صار في قراءة من السحابة بعد.'}</p>
+             <button class="quiet" id="c_pull" style="text-align:start;padding:10px 0">اسحب من السحابة الآن</button>
              <button class="primary" id="c_push">ارفع الآن</button>
              <button class="quiet" id="c_signout">سجّل خروج</button>`
           : `<button class="primary" id="c_signin">سجّل دخول بجوجل</button>`}
@@ -947,6 +967,12 @@ function renderSettings() {
   });
   const sOut = document.getElementById('c_signout');
   if (sOut) sOut.addEventListener('click', async () => { await Cloud.signOut(); render(); });
+  const cPull = document.getElementById('c_pull');
+  if (cPull) cPull.addEventListener('click', async () => {
+    await cloudSync(() => render());
+    render();
+    flash(syncState.status === 'ok' ? `السحابة فيها ${S.nightsWord(syncState.nights)}` : 'ما زبطت القراءة');
+  });
   const cPush = document.getElementById('c_push');
   if (cPush) cPush.addEventListener('click', async () => {
     try { await Cloud.push(state); flash('انرفعت نسخة'); } catch (e) { flash('ما زبط الرفع'); }

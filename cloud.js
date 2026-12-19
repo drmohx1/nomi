@@ -3,7 +3,7 @@
 // stays the source of truth on the device; the cloud copy is a mirror under his uid,
 // and two devices merge night by night instead of overwriting each other.
 let cfg = null;
-try { cfg = (await import('./cloud-config.js?v=63')).default; } catch (e) { cfg = null; }
+try { cfg = (await import('./cloud-config.js?v=64')).default; } catch (e) { cfg = null; }
 
 let fb = null;
 let user = null;
@@ -93,7 +93,17 @@ export async function push(state) {
   if (!f || !user) return false;
   const body = JSON.parse(JSON.stringify(state));
   body.updatedAt = new Date().toISOString();
-  await f.dbMod.setDoc(docRef(), body, { merge: false });
+  // A device with nothing on it must never erase the cloud. If this device has no
+  // nights and the cloud has some, the cloud is the truth: skip the push entirely.
+  if (!Object.keys(body.nights || {}).length) {
+    try {
+      const snap = await f.dbMod.getDoc(docRef());
+      const remoteNights = snap.exists() ? (snap.data().nights || {}) : {};
+      if (Object.keys(remoteNights).length) return false;
+    } catch (e) { /* cannot tell: fall through and push */ }
+  }
+  // merge, never replace: a night written from another device stays where it is
+  await f.dbMod.setDoc(docRef(), body, { merge: true });
   lastPush = body.updatedAt;
   return true;
 }
