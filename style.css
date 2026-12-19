@@ -438,3 +438,16 @@ nav .in{display:flex;max-width:var(--max);margin:0 auto}
 .lrow .ln{font:500 24px/1 var(--f-num);font-variant-numeric:lining-nums tabular-nums}
 .lrow .lm{display:flex;justify-content:space-between;gap:12px;margin-top:5px;font:400 10.5px/1.4 var(--f-ui);color:var(--dim)}
 .lrow .lmini{margin-top:9px}
+
+/* ============ week: bars over the last seven days, target across them ============ */
+.wchart{position:relative;display:flex;align-items:flex-end;gap:6px;margin-top:22px;direction:rtl}
+.wcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.wbar{width:100%;max-width:34px;border-radius:3px 3px 0 0;position:relative}
+.wbar em{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font:400 10px/1 var(--f-num);font-style:normal;color:var(--dim);white-space:nowrap}
+.wbar u{position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);text-decoration:none;font:400 9.5px/1 var(--f-num);color:var(--dim)}
+.wnone{width:100%;max-width:34px;height:2px;background:var(--hair);border-radius:2px}
+.wtgt{position:absolute;left:0;right:0;border-top:1px dashed var(--line);opacity:.55}
+.wtgt b{position:absolute;top:-15px;right:2px;font:400 9.5px/1 var(--f-ui);color:var(--dim)}
+.wdays{display:flex;gap:6px;margin-top:16px;direction:rtl}
+.wdays span{flex:1;text-align:center;font:400 10px/1 var(--f-ui);color:var(--dim)}
+.wdays span.on{color:var(--ink-2)}

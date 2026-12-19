@@ -572,33 +572,55 @@ function renderWeek() {
 
   let h = head(true);
 
-  if (m.w7.n) {
-    h += `<p class="label">${m.w7.n === 1 ? 'نومك آخر ليلة' : `متوسط آخر ${S.nightsWord(m.w7.n)}`}</p>
-      <p class="hero">${dur(m.w7.avgAsleep)}</p>
+  const byKey = {};
+  for (const n of S.sortedNights(state)) byKey[n.key] = n;
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    days.push({ d, k, n: byKey[k] || null });
+  }
+  const rec = days.filter((x) => x.n).map((x) => C.derive(x.n)).filter((x) => x.asleep != null);
+  const CH = 236;
+  const MAXH = Math.max(8.5, ...rec.map((x) => x.asleep * 1.14));
+  const tgtY = (1 - m.target / MAXH) * CH;
+  const row = (k, v) => `<div class="rowline"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+
+  if (rec.length) {
+    const avg = rec.reduce((a, x) => a + x.asleep, 0) / rec.length;
+    const best = Math.max(...rec.map((x) => x.asleep));
+    const under = rec.filter((x) => x.asleep < m.target).length;
+    const debt = rec.reduce((a, x) => a + Math.max(0, m.target - x.asleep), 0);
+    const wakes = days.filter((x) => x.n).map((x) => { const d = new Date(x.n.wakeAt); return d.getHours() * 60 + d.getMinutes(); });
+    const spread = wakes.length > 1 ? Math.max(...wakes) - Math.min(...wakes) : null;
+    const bars = days.map(({ n }) => {
+      const dv = n ? C.derive(n) : null;
+      if (!dv || dv.asleep == null) return `<div class="wcol"><div class="wnone"></div></div>`;
+      const pct = dv.asleep / m.target;
+      const col = pct >= 1 ? 'var(--st-rem)' : pct >= 0.85 ? 'var(--st-awake)' : '#E5484D';
+      const sc = n.sourceScore != null ? n.sourceScore : n.score;
+      const hh = Math.max(4, Math.min(1, dv.asleep / MAXH) * CH);
+      return `<div class="wcol"><div class="wbar" style="height:${hh.toFixed(0)}px;background:${col}">
+        <em>${S.fmtDur(dv.asleep)}</em>${sc != null ? `<u>${ar(sc)}</u>` : ''}</div></div>`;
+    }).join('');
+    const dayNames = ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
+    const labels = days.map(({ d, n }) => `<span class="${n ? 'on' : ''}">${dayNames[d.getDay()]}</span>`).join('');
+
+    h += `<p class="label">متوسط آخر ${S.nightsWord(rec.length)}</p>
+      <p class="hero">${dur(avg)}</p>
       <div class="accentline"></div>
-      <p class="small" style="margin-top:12px">${m.w7.balance >= 0 ? 'فائض' : 'نقص'} ${durL(Math.abs(m.w7.balance))} عن هدف ${dur(m.target)}</p>`;
+      <div class="wchart" style="height:${CH}px">${bars}
+        <div class="wtgt" style="bottom:${tgtY.toFixed(0)}px"><b>${S.fmtDur(m.target)}</b></div>
+      </div>
+      <div class="wdays">${labels}</div>
+      <hr class="hair">
+      ${row('دين النوم هالأسبوع', `${ar(Math.round(debt * 60))} دقيقة`)}
+      ${row('أطول ليلة', dur(best))}
+      ${row('ليالٍ تحت الهدف', `${ar(under)} من ${ar(rec.length)}`)}
+      ${spread != null ? row('انتظام النهوض', `${ar(spread)} دقائق`) : ''}
+      ${avg < m.target - 0.05 ? `<p class="body" style="margin-top:18px"><b>إشي واحد هالأسبوع:</b> قدّم دخولك عالفراش ${ar(Math.round((m.target - avg) * 60))} دقيقة، وما تغيّر غير هذا.</p>` : ''}`;
   } else {
     h += `<p class="label">ما في بيانات</p><p class="hero">—</p><div class="accentline"></div>`;
-  }
-
-  // one or two nights: the number is the hero, and nothing repeats it
-  const few = m.w7.n > 0 && m.w7.n <= 2;
-  h += `<div class="plot">
-    ${lineChart(series7, m.target)}
-  </div>`;
-  if (!few) h += `<div class="axis">${chartCaption(series7, m.target)}</div>`;
-
-  const row = (k, v) => `<div class="rowline"><span class="k">${k}</span><span class="v">${v}</span></div>`;
-  if (!few) {
-    h += `<hr class="hair">`;
-    if (m.w7.n) h += row('متوسط النوم', dur(m.w7.avgAsleep));
-    if (m.w7.bed && m.w7.n >= 3) {
-      h += row('وقت النوم', `${C.clockLabel(m.w7.bed.mean)} ±${ar(Math.round(m.w7.bed.sd))}د`);
-      h += row('وقت النهوض', `${C.clockLabel(m.w7.wake.mean)} ±${ar(Math.round(m.w7.wake.sd))}د`);
-    }
-    if (m.w7.efficiency != null) h += row('كفاءة النوم', `${ar(Math.round(m.w7.efficiency))}٪`);
-    if (m.w14.n >= 7) h += row('رصيد 14 يوم', `${m.w14.balance >= 0 ? '+' : '−'}${durL(Math.abs(m.w14.balance))}`);
-    h += baselineBlock(state, m, now);
   }
 
   if (w.verdict) {
