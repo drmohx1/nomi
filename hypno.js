@@ -146,5 +146,6 @@ export function stageBlock(night) {
     ? `<div class="stg"><i style="background:${AWAKE.color}"></i><span class="n">${AWAKE.label}</span>
       <span class="d">${bdiDur(t.awake / 60)}</span><span class="p"></span></div>`
     : '';
-  return `<div class="stages">${rows}${awake}</div>`;
+  const head = `<div class="stgh"><span class="n">المرحلة</span><span class="d">س:د</span><span class="p">%</span></div>`;
+  return `<div class="stages">${head}${rows}${awake}</div>`;
 }

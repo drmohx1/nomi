@@ -51,7 +51,7 @@ export function stateForPush(state) {
   return {
     lastNightKey: last ? last.key : null,
     lastNightText: last ? `${clockOf(last.bedAt)}→${clockOf(last.wakeAt)}` : '',
-    targetText: tm ? `${th} س ${tm} د` : `${th} س`,
+    targetText: tm ? `${th}:${String(tm).padStart(2, '0')}` : `${th}:00`,
   };
 }
 

@@ -142,9 +142,7 @@ export function fmtDur(hours) {
   const total = Math.round(Math.abs(hours) * 60);
   const h = Math.floor(total / 60);
   const m = total % 60;
-  if (h && m) return ISO(TOK(ar(h)) + NB + TOK('س') + NB + TOK(ar(m)) + NB + TOK('د'));
-  if (h) return ISO(TOK(ar(h)) + NB + TOK('س'));
-  return ISO(TOK(ar(m)) + NB + TOK('د'));
+  return ISO(`${h}:${pad(m)}`);
 }
 
 export function fmtDurLong(hours) {
@@ -153,9 +151,7 @@ export function fmtDurLong(hours) {
   const h = Math.floor(total / 60);
   const m = total % 60;
   const sign = hours < 0 ? '−' : '';
-  if (h && m) return ISO(TOK(sign + ar(h)) + NB + TOK('س') + NB + TOK(ar(m)) + NB + TOK('د'));
-  if (h) return ISO(TOK(sign + ar(h)) + NB + TOK('س'));
-  return ISO(TOK(sign + ar(m)) + NB + TOK('د'));
+  return ISO(`${sign}${h}:${pad(m)}`);
 }
 
 export function fmtSigned(hours) {

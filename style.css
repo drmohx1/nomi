@@ -353,6 +353,9 @@ nav .in{display:flex;max-width:var(--max);margin:0 auto}
 .hypaxis{display:flex;justify-content:space-between;margin-top:6px;font:500 12.5px/18px var(--f-ui);color:var(--ink-2);font-variant-numeric:lining-nums tabular-nums}
 .hypmarks + .hypaxis{position:relative;margin-top:-18px}
 .stages{margin-top:14px;border-top:1px solid var(--hair)}
+.stgh{display:grid;grid-template-columns:14px 1fr auto 48px;gap:12px;padding:2px 0 8px;font-size:12px;color:var(--dim)}
+.stgh .d{font-variant-numeric:lining-nums tabular-nums}
+.stgh .p{text-align:end}
 .stg{display:grid;grid-template-columns:14px 1fr auto 48px;align-items:center;gap:12px;min-height:48px;padding:10px 0;border-bottom:1px solid var(--hair)}
 .stg i{display:block;width:14px;height:8px;border-radius:4px}
 .stg .n{font-size:15px}
