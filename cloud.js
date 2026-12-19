@@ -3,7 +3,7 @@
 // stays the source of truth on the device; the cloud copy is a mirror under his uid,
 // and two devices merge night by night instead of overwriting each other.
 let cfg = null;
-try { cfg = (await import('./cloud-config.js?v=48')).default; } catch (e) { cfg = null; }
+try { cfg = (await import('./cloud-config.js?v=49')).default; } catch (e) { cfg = null; }
 
 let fb = null;
 let user = null;
