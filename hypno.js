@@ -1,7 +1,7 @@
 // hypno.js — the night as a shape: stage bands laid out in time, awake at the top.
 // Segments come from the import when it carries them, otherwise from the screenshot
 // extractor, and they must agree with the printed totals before they are shown.
-import { fmtDur } from './store.js?v=42';
+import { fmtDur } from './store.js?v=43';
 
 export const STAGES = [
   { id: 'rem', label: 'REM', color: '#8F5A2B', lane: 0 },
