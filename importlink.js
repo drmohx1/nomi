@@ -15,7 +15,7 @@ function b64urlToBytes(s) {
 }
 
 async function bytesToText(bytes) {
-  if (bytes.length > 2 && bytes[0] === MAGIC[0] && bytes[1] === MAGIC[1] && 'DecompressionStream' in window) {
+  if (bytes.length > 2 && bytes[0] === MAGIC[0] && bytes[1] === MAGIC[1] && typeof DecompressionStream !== 'undefined') {
     const ds = new DecompressionStream('gzip');
     const stream = new Blob([bytes]).stream().pipeThrough(ds);
     return await new Response(stream).text();
