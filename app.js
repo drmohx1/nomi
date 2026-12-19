@@ -1,18 +1,18 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=41';
-import * as C from './coach.js?v=41';
-import * as CF from './coachfile.js?v=41';
-import * as H from './huawei.js?v=41';
-import * as O from './ocr.js?v=41';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=41';
-import * as N from './notify.js?v=41';
-import * as P from './push.js?v=41';
-import { makeZip } from './zip.js?v=41';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=41';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=41';
-import { scoreNight, scoreExplanation } from './score.js?v=41';
-import { awards, awardsBlock } from './awards.js?v=41';
-import * as Cloud from './cloud.js?v=41';
+import * as S from './store.js?v=42';
+import * as C from './coach.js?v=42';
+import * as CF from './coachfile.js?v=42';
+import * as H from './huawei.js?v=42';
+import * as O from './ocr.js?v=42';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=42';
+import * as N from './notify.js?v=42';
+import * as P from './push.js?v=42';
+import { makeZip } from './zip.js?v=42';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=42';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=42';
+import { scoreNight, scoreExplanation } from './score.js?v=42';
+import { awards, awardsBlock } from './awards.js?v=42';
+import * as Cloud from './cloud.js?v=42';
 
 let state = S.load();
 let view = 'home';
@@ -406,7 +406,7 @@ function renderLog() {
     h += `<div style="margin-top:10px">` + nights.map((n) => {
       const d = C.derive(n);
       return `<div class="rowline" data-key="${n.key}" style="cursor:pointer">
-        <span class="k">${S.dayLabel(n.key)}<br>${S.hhmm(n.bedAt)} ← ${S.hhmm(n.wakeAt)}</span>
+        <span class="k">${S.dayLabel(n.key)}<br><bdi dir="ltr">${S.hhmm(n.bedAt)} ← ${S.hhmm(n.wakeAt)}</bdi></span>
         <span class="v">${dur(d.asleep)}</span>
       </div>`;
     }).join('') + `</div>`;
@@ -1097,7 +1097,7 @@ function openImportSheet({ nights, warnings, stats, guessed = [], fileName }) {
     const isNew = !state.nights[n.key];
     return `<tr>
       <td><input type="checkbox" data-i="${i}" checked style="width:20px;height:20px"></td>
-      <td>${S.shortLabel(n.key)}<div class="small">${S.hhmm(n.bedAt)}→${S.hhmm(n.wakeAt)}</div></td>
+      <td>${S.shortLabel(n.key)}<div class="small"><bdi dir="ltr">${S.hhmm(n.bedAt)}→${S.hhmm(n.wakeAt)}</bdi></div></td>
       <td>${dur(n.asleep)}</td>
       <td>${n.deep != null ? dur(n.deep) : '—'}</td>
       <td>${isNew ? 'جديد' : 'موجود'}</td>
