@@ -274,3 +274,9 @@ html,body{font-family:Almarai,system-ui,-apple-system,Tahoma,sans-serif;font-wei
 .axis{font-weight:300;font-size:9.5px;letter-spacing:.08em}
 .chart{display:block;width:100%;height:auto}
 .plot{padding:100px 0 0}
+
+/* weights: text reads at 400, labels go light and wide */
+html,body{font-weight:400}
+.body,.small,.cm,.act2,.drow .k,.drow .v,.split{font-weight:400}
+.label,.axis,.head .date,.head .act,.dhead span,#nav button,.plot .hero span{font-weight:300}
+.plot .hero b{font-weight:500}
