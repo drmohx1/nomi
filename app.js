@@ -1,19 +1,19 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=62';
-import * as C from './coach.js?v=62';
-import * as CF from './coachfile.js?v=62';
-import * as H from './huawei.js?v=62';
-import * as O from './ocr.js?v=62';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=62';
-import * as N from './notify.js?v=62';
-import * as P from './push.js?v=62';
-import { makeZip } from './zip.js?v=62';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=62';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=62';
-import { scoreNight, scoreExplanation } from './score.js?v=62';
-import { awards, awardsBlock } from './awards.js?v=62';
-import * as Cloud from './cloud.js?v=62';
-import * as IL from './importlink.js?v=62';
+import * as S from './store.js?v=63';
+import * as C from './coach.js?v=63';
+import * as CF from './coachfile.js?v=63';
+import * as H from './huawei.js?v=63';
+import * as O from './ocr.js?v=63';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=63';
+import * as N from './notify.js?v=63';
+import * as P from './push.js?v=63';
+import { makeZip } from './zip.js?v=63';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=63';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=63';
+import { scoreNight, scoreExplanation } from './score.js?v=63';
+import { awards, awardsBlock } from './awards.js?v=63';
+import * as Cloud from './cloud.js?v=63';
+import * as IL from './importlink.js?v=63';
 
 let state = S.load();
 
@@ -1085,13 +1085,19 @@ function renderSettings() {
     flash(added ? `انضافت ${S.nightsWord(added)}` : 'الليالي موجودة عندك أصلاً');
   };
   on('impbackup', importBackupFile);
-  const backupInp = document.getElementById('f_backup');
-  if (backupInp) backupInp.addEventListener('change', () => {
-    const lab = document.getElementById('f_backup_name');
-    const f = backupInp.files && backupInp.files[0];
-    if (lab && f) lab.textContent = f.name;
-    if (f) importBackupFile(); // one gesture: picking the file imports it
-  });
+  // one gesture: picking the file imports it. Delegated on document so a re-render
+  // can never leave the input without its handler.
+  if (!window.__nomiBackupBound) {
+    window.__nomiBackupBound = true;
+    document.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!t || t.id !== 'f_backup') return;
+      const lab = document.getElementById('f_backup_name');
+      const f = t.files && t.files[0];
+      if (lab && f) lab.textContent = f.name;
+      if (f) importBackupFile();
+    });
+  }
   on('wipe', () => {
     if (!confirm('متأكد؟ بينمسح كل شي من هالجهاز.')) return;
     if (!confirm('تأكيد تاني: كل الليالي والإعدادات بتنمسح نهائياً.')) return;
