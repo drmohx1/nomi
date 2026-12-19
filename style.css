@@ -201,3 +201,49 @@ textarea:focus{border-bottom-color:var(--dim)}
 .dhead span{font-size:11px;letter-spacing:.04em}
 .drow .k{font-size:14px}
 .drow .v{font-size:15px}
+
+/* ============ luxury pass on system B ============ */
+@font-face{font-family:'Display';font-style:normal;font-weight:400;font-display:swap;
+  src:url(fonts/playfair-400.woff2) format('woff2');
+  unicode-range:U+0030-0039,U+002E,U+002C,U+0020}
+:root{
+  --bg:#FAF5EE;
+  --ink:#0F0D0B;
+  --dim:#7B736A;
+  --hair:#E4D9C8;
+  --accent:#8F5A2B;
+  --pad:26px;
+}
+body{background:var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+#app{position:relative;z-index:1;padding-top:calc(30px + env(safe-area-inset-top))}
+.plot{padding:96px 0 0;border:1px solid rgba(15,13,11,.055);border-radius:2px;background:
+  linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 62%);
+  box-shadow:0 1px 0 rgba(15,13,11,.03), 0 22px 44px -38px rgba(15,13,11,.55);margin-top:4px}
+.plot .hero{top:26px;inset-inline-start:22px;padding:0}
+.plot .hero b{font-family:Display,Plex,serif;font-weight:400;font-size:62px;line-height:.98;letter-spacing:.005em;
+  font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;color:var(--ink)}
+.plot .hero span{font-family:Plex;font-size:11.5px;letter-spacing:.06em;color:var(--dim);margin-top:10px}
+.chart{padding:0 2px}
+.axis{font-size:10.5px;letter-spacing:.05em;color:var(--dim);margin-top:10px}
+.label{font-size:10.5px;letter-spacing:.12em;color:var(--dim)}
+.head{margin-bottom:26px}
+.head .date,.head .act{font-size:11px;letter-spacing:.1em;color:var(--dim)}
+.primary{border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:19px;letter-spacing:.02em;
+  box-shadow:0 1px 0 rgba(255,255,255,.14) inset, 0 14px 26px -22px rgba(15,13,11,.9)}
+.primary:active{background:#221E19;border-color:#221E19}
+.acts{border-color:rgba(15,13,11,.09)}
+.act2{font-size:13px;letter-spacing:.03em;color:var(--ink)}
+.cm{font-size:14.5px;padding:14px 0}
+.cm .s{font-size:12px;letter-spacing:.03em}
+.dot{width:6px;height:6px}
+#nav{background:rgba(250,245,238,.94);backdrop-filter:blur(6px)}
+#nav button{font-size:11.5px;letter-spacing:.1em;color:var(--dim)}
+#nav button.on{color:var(--ink);border-bottom:1px solid var(--accent);font-weight:500}
+#app>*{animation:rise .26s cubic-bezier(.22,.61,.36,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.split{margin-top:22px;font-size:14px;line-height:1.75}
+.dash{border-top:1px solid var(--hair)}
+.dhead,.drow{padding:12px 0}
+.hair{margin:30px 0}

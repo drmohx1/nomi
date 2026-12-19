@@ -29,14 +29,14 @@ export function lineChart(series, target, opts = {}) {
 
   const bandTop = y(target + 0.25);
   const bandH = Math.max(6, y(target - 0.25) - bandTop);
-  const band = `<rect x="0" y="${bandTop.toFixed(1)}" width="${W}" height="${bandH.toFixed(1)}" fill="#EFE4D3"/>`
-    + `<line x1="0" y1="${y(target).toFixed(1)}" x2="${W}" y2="${y(target).toFixed(1)}" stroke="#C9B79E" stroke-dasharray="4 4" stroke-width="1"/>`;
+  const band = `<rect x="0" y="${bandTop.toFixed(1)}" width="${W}" height="${bandH.toFixed(1)}" fill="#EFE3D1"/>`
+    + `<line x1="0" y1="${y(target).toFixed(1)}" x2="${W}" y2="${y(target).toFixed(1)}" stroke="#C7B49A" stroke-dasharray="4 4" stroke-width="1"/>`;
 
   let paths = '';
   let run = [];
   const flush = () => {
     if (run.length > 1) {
-      paths += `<polyline fill="none" stroke="#17140F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${run.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}"/>`;
+      paths += `<polyline fill="none" stroke="#0F0D0B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${run.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}"/>`;
     }
     run = [];
   };
@@ -47,15 +47,15 @@ export function lineChart(series, target, opts = {}) {
   flush();
 
   const dots = series.map((p, i) => (p.v == null ? '' :
-    `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="#17140F"/>`)).join('');
+    `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="#0F0D0B"/>`)).join('');
 
   const lastIdx = series.map((p, i) => (p.v != null ? i : -1)).filter((i) => i >= 0).pop();
   let current = '';
   if (lastIdx != null && lastIdx >= 0) {
     const cx = x(lastIdx).toFixed(1);
     const cy = y(series[lastIdx].v).toFixed(1);
-    current = `<circle cx="${cx}" cy="${cy}" r="9" fill="#B4612B" fill-opacity=".14"/>`
-      + `<circle cx="${cx}" cy="${cy}" r="4.6" fill="#B4612B"/>`;
+    current = `<circle cx="${cx}" cy="${cy}" r="9" fill="#8F5A2B" fill-opacity=".14"/>`
+      + `<circle cx="${cx}" cy="${cy}" r="4.6" fill="#8F5A2B"/>`;
   }
 
   const empty = vals.length === 0;
