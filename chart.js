@@ -1,6 +1,6 @@
 // chart.js — the night line. Smooth monotone curve, soft fill, quiet target band,
 // ringed current point, faint hour guides. It never draws through a missing night.
-import { fmtDur } from './store.js?v=43';
+import { fmtDur } from './store.js?v=44';
 
 const W = 338;
 const H = 170;
@@ -102,6 +102,16 @@ export function lineChart(series, target, opts = {}) {
       + `<circle cx="${cx}" cy="${cy}" r="2.6" fill="#8F5A2B"/>`;
   }
 
+  if (vals.length > 0 && vals.length <= 2) {
+    const last = vals[vals.length - 1];
+    const diff = last - target;
+    const one = vals.length === 1;
+    return `<div class="plotSingle">
+      <p class="psv"><bdi dir="ltr">${fmtDur(last)}</bdi></p>
+      <p class="pst">${one ? '\u0644\u064a\u0644\u0629 \u0648\u0627\u062d\u062f\u0629 \u0645\u0633\u062c\u0651\u0644\u0629' : '\u0644\u064a\u0644\u062a\u0627\u0646 \u0645\u0633\u062c\u0651\u0644\u062a\u0627\u0646'} \u00b7 \u0627\u0644\u0647\u062f\u0641 <bdi dir="ltr">${fmtDur(target)}</bdi> \u00b7 ${diff >= 0 ? '\u0641\u0648\u0642 \u0627\u0644\u0647\u062f\u0641' : '\u062a\u062d\u062a \u0627\u0644\u0647\u062f\u0641'} \u0628\u0640<bdi dir="ltr">${fmtDur(Math.abs(diff))}</bdi></p>
+      <p class="pss">\u0627\u0644\u0631\u0633\u0645 \u0628\u064a\u0645\u062a\u062f \u0644\u0645\u0627 \u064a\u0635\u064a\u0631 \u0639\u0646\u062f\u0643 3 \u0644\u064a\u0627\u0644\u064d \u2014 \u0648\u0642\u062a\u0647\u0627 \u0628\u062a\u0634\u0648\u0641 \u0627\u062a\u062c\u0627\u0647\u0643 \u0645\u0642\u0627\u0628\u0644 \u0647\u062f\u0641\u0643.</p>
+    </div>`;
+  }
   const empty = vals.length === 0;
   const note = empty
     ? `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="11" letter-spacing=".04em" fill="#9A9186" font-family="Almarai">ما في ليالٍ مسجّلة بهاد المدى</text>`

@@ -330,3 +330,26 @@ html,body{font-weight:400}
 /* a component with no data says so, and takes no weight */
 .sp.unk .k, .sp.unk .w { color: var(--dim); opacity: .8 }
 .sp.unk .bar { background: transparent; border-top: 1px dashed var(--hair); height: 0 }
+
+/* journal fields read as fields, not as faint rules */
+.field textarea, .field input[type=number], .field input[type=time], .field input[type=password] {
+  background: #FFFCF6; border: 1px solid var(--hair); border-radius: 2px; padding: 11px 12px;
+  font-size: 15px; line-height: 1.6; min-height: 44px;
+}
+.field textarea:focus, .field input:focus { border-color: var(--accent); outline: none }
+.field .label { color: var(--dim); font-size: 11px; letter-spacing: .1em }
+
+/* one or two nights: the number, not a pretend trend */
+.plotSingle { padding: 22px 2px 18px; text-align: center }
+.plotSingle .psv { font-family: 'Display', serif; font-size: 40px; line-height: 1; margin: 0 }
+.plotSingle .pst { font-size: 12px; color: var(--dim); margin: 12px 0 0; letter-spacing: .03em }
+.plotSingle .pss { font-size: 12px; color: var(--dim); margin: 8px 0 0; line-height: 1.6 }
+
+/* the file control is ours, not the browser's */
+.nativefile { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none }
+.filepick { display: flex; align-items: center; gap: 12px; border: 1px solid var(--hair);
+  background: #FFFCF6; padding: 13px 14px; margin-top: 6px; cursor: pointer }
+.filepick .fpick { font-size: 13px; letter-spacing: .04em; border-bottom: 1px solid var(--accent);
+  color: var(--ink); padding-bottom: 2px; flex: 0 0 auto }
+.filepick .fname { font-size: 12.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.filepick .fname.on { color: var(--ink) }

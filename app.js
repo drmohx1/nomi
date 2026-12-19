@@ -1,18 +1,18 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=43';
-import * as C from './coach.js?v=43';
-import * as CF from './coachfile.js?v=43';
-import * as H from './huawei.js?v=43';
-import * as O from './ocr.js?v=43';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=43';
-import * as N from './notify.js?v=43';
-import * as P from './push.js?v=43';
-import { makeZip } from './zip.js?v=43';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=43';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=43';
-import { scoreNight, scoreExplanation } from './score.js?v=43';
-import { awards, awardsBlock } from './awards.js?v=43';
-import * as Cloud from './cloud.js?v=43';
+import * as S from './store.js?v=44';
+import * as C from './coach.js?v=44';
+import * as CF from './coachfile.js?v=44';
+import * as H from './huawei.js?v=44';
+import * as O from './ocr.js?v=44';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=44';
+import * as N from './notify.js?v=44';
+import * as P from './push.js?v=44';
+import { makeZip } from './zip.js?v=44';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=44';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=44';
+import { scoreNight, scoreExplanation } from './score.js?v=44';
+import { awards, awardsBlock } from './awards.js?v=44';
+import * as Cloud from './cloud.js?v=44';
 
 let state = S.load();
 let view = 'home';
@@ -435,7 +435,7 @@ function renderWeek() {
   let h = head(true);
 
   if (m.w7.n) {
-    h += `<p class="label">متوسط آخر ${S.nightsWord(m.w7.n)}</p>
+    h += `<p class="label">${m.w7.n === 1 ? 'نومك آخر ليلة' : `متوسط آخر ${S.nightsWord(m.w7.n)}`}</p>
       <p class="hero">${dur(m.w7.avgAsleep)}</p>
       <div class="accentline"></div>
       <p class="small" style="margin-top:12px">${m.w7.balance >= 0 ? 'فائض' : 'نقص'} ${durL(Math.abs(m.w7.balance))} عن هدف ${dur(m.target)}</p>`;
@@ -615,7 +615,7 @@ function journalBlock() {
       <textarea id="j_imp" rows="2">${esc(e.improve || '')}</textarea></div>
     <div class="field"><span class="label">زيادة (اختياري)</span>
       <textarea id="j_more" rows="2">${esc(e.more || '')}</textarea></div>
-    <button class="quiet" id="j_save" style="padding:0 0 6px;text-align:start">احفظ</button>
+    <button class="primary" id="j_save" style="margin-top:6px">احفظ</button>
     ${past.length ? `<hr class="hair"><p class="label">قبل</p>${rows}` : ''}
     <hr class="hair"><p class="label">${S.nightsWord(nights_count(state))} مسجّلة</p>`;
 }
@@ -690,13 +690,13 @@ function renderSettings() {
   h += `<hr class="hair"><div id="f_shot">
     <p class="label">سكرين شوت من هواوي</p>
     <p class="small" style="margin:8px 0 14px">ارفع صورة شاشة النوم. بتنقرأ على جوالك — ما بتروح عالنت. راجع كل رقم قبل الحفظ.</p>
-    <input type="file" id="s_file" accept="image/*">
+    <label class="filepick" for="s_file"><span class="fpick">اختار صورة</span><span class="fname" id="s_file_name">ما في صورة مختارة</span></label><input type="file" id="s_file" class="nativefile" accept="image/*">
     <div style="margin-top:14px"><button class="primary" id="s_read">اقرأ الصورة</button></div>
   </div>`;
 
   h += `<hr class="hair"><div>
     <p class="label">ملف هواوي (ZIP أو JSON)</p>
-    <input type="file" id="f_file" accept=".zip,.json,.csv,application/zip,application/json" style="margin-top:12px">
+    <label class="filepick" for="f_file"><span class="fpick">اختار ملف</span><span class="fname" id="f_file_name">ما في ملف مختار</span></label><input type="file" id="f_file" class="nativefile" accept=".zip,.json,.csv,application/zip,application/json">
     <div class="field" style="margin-top:14px"><span class="label">الباسوورد (إذا الملف مشفّر)</span>
       <input type="password" id="f_pw" autocomplete="off" style="font-size:19px"></div>
     <button class="primary" id="f_read">اقرأ الملف</button>
@@ -727,7 +727,7 @@ function renderSettings() {
   h += `<hr class="hair"><div id="f_coach">
     <p class="label">تحليل خاص (من ملف أو لصق)</p>
     <p class="small" style="margin:8px 0 14px">التحليل اللي بيوصلك بيتحفظ على جهازك بس، وما بينرفع عالنت. الملف بيدخل مدخلات بتاريخ، وبتنعرض بدل التحليل العام.</p>
-    <input type="file" id="c_file" accept=".json,application/json">
+    <label class="filepick" for="c_file"><span class="fpick">اختار ملف</span><span class="fname" id="c_file_name">ما في ملف مختار</span></label><input type="file" id="c_file" class="nativefile" accept=".json,application/json">
     <textarea id="c_paste" rows="3"></textarea>
     <div style="margin-top:14px"><button class="primary" id="c_import">استورد</button></div>
     <p class="small" style="margin-top:10px">مدخلات محفوظة عندك: ${ar(CF.personalCount())}</p>
@@ -774,7 +774,7 @@ function renderSettings() {
     <p class="label">بياناتي</p>
     <button class="quiet" id="exp" style="text-align:start;padding:14px 0">صدّر نسخة (JSON)</button>
     <button class="quiet" id="expcsv" style="text-align:start;padding:14px 0">صدّر جدول (CSV)</button>
-    <input type="file" id="f_backup" accept=".json" style="margin-top:8px">
+    <label class="filepick" for="f_backup"><span class="fpick">اختار نسخة</span><span class="fname" id="f_backup_name">ما في ملف مختار</span></label><input type="file" id="f_backup" class="nativefile" accept=".json">
     <button class="quiet" id="impbackup" style="text-align:start;padding:14px 0">استورد نسخة احتياطية</button>
     <button class="quiet" id="wipe" style="text-align:start;padding:14px 0;color:var(--dim)">امسح كل البيانات</button>
   </div>`;
@@ -787,6 +787,15 @@ function renderSettings() {
   h += `<hr class="hair"><p class="small">نومي بيسجّل نومك ويحسب منه المدة مقابل هدفك، الرصيد، انتظام التوقيت، وكفاءة النوم لما البيانات بتسمح. كل شي على جوالك. التطبيق لتتبع العادات فقط — ما بيعطي تشخيص ولا بيعالج، وما بيغني عن رأي مختص.</p>`;
 
   app.innerHTML = h;
+  app.querySelectorAll('.nativefile').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      const lab = document.getElementById(inp.id + '_name');
+      if (!lab) return;
+      const f = inp.files && inp.files[0];
+      lab.textContent = f ? f.name : '\u0645\u0627 \u0641\u064a \u0645\u0644\u0641 \u0645\u062e\u062a\u0627\u0631';
+      lab.classList.toggle('on', !!f);
+    });
+  });
 
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
   on('back', () => { view = 'home'; render(); window.scrollTo(0, 0); });
