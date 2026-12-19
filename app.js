@@ -1,16 +1,16 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=28';
-import * as C from './coach.js?v=28';
-import * as CF from './coachfile.js?v=28';
-import * as H from './huawei.js?v=28';
-import * as O from './ocr.js?v=28';
-import * as N from './notify.js?v=28';
-import * as P from './push.js?v=28';
-import { makeZip } from './zip.js?v=28';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=28';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=28';
-import { scoreNight, scoreExplanation } from './score.js?v=28';
-import * as Cloud from './cloud.js?v=28';
+import * as S from './store.js?v=29';
+import * as C from './coach.js?v=29';
+import * as CF from './coachfile.js?v=29';
+import * as H from './huawei.js?v=29';
+import * as O from './ocr.js?v=29';
+import * as N from './notify.js?v=29';
+import * as P from './push.js?v=29';
+import { makeZip } from './zip.js?v=29';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=29';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=29';
+import { scoreNight, scoreExplanation } from './score.js?v=29';
+import * as Cloud from './cloud.js?v=29';
 
 let state = S.load();
 let view = 'home';
