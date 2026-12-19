@@ -8,4 +8,7 @@ export default {
   storageBucket: 'nomi-518204.firebasestorage.app',
   messagingSenderId: '461754799458',
   appId: '1:461754799458:web:51708e7e3da0484809883b',
+  // Web Push certificate (public half only). Generated in the Firebase console;
+  // the private half never leaves Google.
+  vapidKey: 'BDXWz71uPyMEjue504NvWDiMlBB2RzUjZ4e1XLm09TcMQ4gAfwOZ84E6GOZGaYvPCSSdOcZXHyklGqdGlhXUFik',
 };

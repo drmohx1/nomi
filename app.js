@@ -1,18 +1,18 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=55';
-import * as C from './coach.js?v=55';
-import * as CF from './coachfile.js?v=55';
-import * as H from './huawei.js?v=55';
-import * as O from './ocr.js?v=55';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=55';
-import * as N from './notify.js?v=55';
-import * as P from './push.js?v=55';
-import { makeZip } from './zip.js?v=55';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=55';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=55';
-import { scoreNight, scoreExplanation } from './score.js?v=55';
-import { awards, awardsBlock } from './awards.js?v=55';
-import * as Cloud from './cloud.js?v=55';
+import * as S from './store.js?v=56';
+import * as C from './coach.js?v=56';
+import * as CF from './coachfile.js?v=56';
+import * as H from './huawei.js?v=56';
+import * as O from './ocr.js?v=56';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=56';
+import * as N from './notify.js?v=56';
+import * as P from './push.js?v=56';
+import { makeZip } from './zip.js?v=56';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=56';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=56';
+import { scoreNight, scoreExplanation } from './score.js?v=56';
+import { awards, awardsBlock } from './awards.js?v=56';
+import * as Cloud from './cloud.js?v=56';
 
 let state = S.load();
 
@@ -752,6 +752,13 @@ function renderSettings() {
   </div>`;
 
   h += `<hr class="hair"><div>
+    <p class="label">إشعارات الهاتف</p>
+    <p class="small" style="margin:8px 0 12px">إشعار حقيقي بيوصل عالشاشة حتى لو التطبيق مسكّر. لازم يكون التطبيق مضاف عالشاشة الرئيسية.</p>
+    <button class="primary" id="c_pushon">فعّل إشعارات الهاتف</button>
+    <p class="small" id="c_pushtok" style="word-break:break-all;margin-top:8px"></p>
+  </div>`;
+
+  h += `<hr class="hair"><div>
     <p class="label">هدف النوم</p>
     <div class="rowline" style="border-bottom:0">
       <button class="act" id="tminus" style="font-size:22px;color:var(--dim)">−</button>
@@ -861,6 +868,18 @@ function renderSettings() {
       render();
       flash('تم الدخول وانزلت لياليك');
     } catch (e) { flash('ما زبط الدخول'); }
+  });
+  const pOn = document.getElementById('c_pushon');
+  if (pOn) pOn.addEventListener('click', async () => {
+    const out = document.getElementById('c_pushtok');
+    try {
+      if (out) out.textContent = 'عم بنطلب الإذن…';
+      const tok = await Cloud.enablePush();
+      if (out) out.textContent = 'تم. الرمز: ' + tok;
+      flash('الإشعارات مفعّلة');
+    } catch (e) {
+      if (out) out.textContent = 'ما زبط: ' + (e && e.message ? e.message : 'خطأ');
+    }
   });
   const sOut = document.getElementById('c_signout');
   if (sOut) sOut.addEventListener('click', async () => { await Cloud.signOut(); render(); });

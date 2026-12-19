@@ -1,7 +1,7 @@
 // coach.js — every number here is computed from the user's own records.
 // Rules: no metric is reported when the data does not support it (each metric carries n),
 // language is clinical, no diagnosis, no treatment claims.
-import { ar, fmtDur, fmtDurLong, minsOfDay, sortedNights, nightsWithin } from './store.js?v=55';
+import { ar, fmtDur, fmtDurLong, minsOfDay, sortedNights, nightsWithin } from './store.js?v=56';
 
 /* ---------- per-night derived values ---------- */
 // A night is one or more blocks. A night split by Fajr is two blocks of the SAME night:

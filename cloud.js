@@ -3,7 +3,7 @@
 // stays the source of truth on the device; the cloud copy is a mirror under his uid,
 // and two devices merge night by night instead of overwriting each other.
 let cfg = null;
-try { cfg = (await import('./cloud-config.js?v=55')).default; } catch (e) { cfg = null; }
+try { cfg = (await import('./cloud-config.js?v=56')).default; } catch (e) { cfg = null; }
 
 let fb = null;
 let user = null;
@@ -144,3 +144,29 @@ export function mergeStates(local, remote) {
   out.open = local.open || null;
   return out;
 }
+
+// ---- push: one real notification on the phone ---------------------------------
+let lastToken = null;
+
+export async function enablePush() {
+  const f = await ready();
+  if (!f) throw new Error('no-config');
+  if (!('Notification' in window)) throw new Error('no-notify');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('denied');
+  const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
+  const msgMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
+  const messaging = msgMod.getMessaging(f.app);
+  const token = await msgMod.getToken(messaging, { vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
+  if (!token) throw new Error('no-token');
+  lastToken = token;
+  if (user) {
+    try {
+      await f.dbMod.setDoc(f.dbMod.doc(db, 'users', user.uid, 'data', 'push'),
+        { token, at: new Date().toISOString() }, { merge: true });
+    } catch (e) { /* the token still works for a test; it just is not filed yet */ }
+  }
+  return token;
+}
+
+export const pushTokenValue = () => lastToken;
