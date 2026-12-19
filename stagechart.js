@@ -3,7 +3,7 @@
 // REM and valleys are deep. Only the levels this night actually used get lanes, so
 // the drawing fills its box and nothing is invented: a stage with no minutes has no
 // lane, and the awake lane appears only when the night carries awake time.
-import { fmtDur } from './store.js?v=67';
+import { fmtDur } from './store.js?v=68';
 
 const COL = {
   deep: 'var(--st-deep)',
