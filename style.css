@@ -326,3 +326,7 @@ html,body{font-weight:400}
 
 /* durations keep their Arabic units in the text face even inside a display hero */
 .hero bdi, .score bdi { font-family: 'Almarai', system-ui, sans-serif; letter-spacing: 0; }
+
+/* a component with no data says so, and takes no weight */
+.sp.unk .k, .sp.unk .w { color: var(--dim); opacity: .8 }
+.sp.unk .bar { background: transparent; border-top: 1px dashed var(--hair); height: 0 }

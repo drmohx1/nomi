@@ -1,18 +1,18 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=40';
-import * as C from './coach.js?v=40';
-import * as CF from './coachfile.js?v=40';
-import * as H from './huawei.js?v=40';
-import * as O from './ocr.js?v=40';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=40';
-import * as N from './notify.js?v=40';
-import * as P from './push.js?v=40';
-import { makeZip } from './zip.js?v=40';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=40';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=40';
-import { scoreNight, scoreExplanation } from './score.js?v=40';
-import { awards, awardsBlock } from './awards.js?v=40';
-import * as Cloud from './cloud.js?v=40';
+import * as S from './store.js?v=41';
+import * as C from './coach.js?v=41';
+import * as CF from './coachfile.js?v=41';
+import * as H from './huawei.js?v=41';
+import * as O from './ocr.js?v=41';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=41';
+import * as N from './notify.js?v=41';
+import * as P from './push.js?v=41';
+import { makeZip } from './zip.js?v=41';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=41';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=41';
+import { scoreNight, scoreExplanation } from './score.js?v=41';
+import { awards, awardsBlock } from './awards.js?v=41';
+import * as Cloud from './cloud.js?v=41';
 
 let state = S.load();
 let view = 'home';
@@ -549,11 +549,14 @@ function partWords(p) {
   return '';
 }
 function scoreParts(sc) {
-  const rows = sc.parts.filter((p) => p.value != null).map((p) => `<div class="sp">
+  const rows = sc.parts.map((p) => {
+    const known = p.value != null;
+    return `<div class="sp${known ? '' : ' unk'}">
     <span class="k">${esc(p.label)}<em>${esc(p.note)}</em></span>
-    <span class="bar"><i style="width:${Math.round(p.value * 100)}%"></i></span>
-    <span class="w">${partWords(p)}</span>
-  </div>`).join('');
+    <span class="bar">${known ? `<i style="width:${Math.round(p.value * 100)}%"></i>` : ''}</span>
+    <span class="w">${known ? partWords(p) : 'ما في بيانات'}</span>
+  </div>`;
+  }).join('');
   return `<div class="scoreparts">${rows}</div>
     <p class="axis" style="margin-top:8px">الحزمة الممتلئة يعني حققت هدفها. اضغط لتشوف كيف بتنحسب الدرجة.</p>
     <details class="why"><summary>كيف بتنحسب الدرجة</summary><p class="small">${esc(scoreExplanation())}</p></details>`;
