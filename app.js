@@ -120,11 +120,11 @@ function renderHome() {
       <div class="scoreblock">
         <p class="scorelabel">درجة الليلة</p>
         <p class="score">${score ? ar(score.score) : '—'}</p>
-        <p class="scoresub">نوم <bdi>${S.fmtDur(last.asleep)}</bdi> · الهدف <bdi>${S.fmtDur(m.target)}</bdi> · ${diffTxt}</p>
+        <p class="scoresub">نوم <bdi dir="ltr">${S.fmtDur(last.asleep)}</bdi> · الهدف <bdi dir="ltr">${S.fmtDur(m.target)}</bdi> · ${diffTxt}</p>
       </div>
       <div class="accentline"></div>
       ${hypnogram(last) ? `<div class="hypwrap">${hypnogram(last)}</div>
-      <div class="hypaxis"><span>${S.hhmm(last.bedAt)}</span><span>${S.hhmm(last.wakeAt)}</span></div>` : ''}
+      <div class="hypaxis" dir="ltr"><span>${S.hhmm(last.bedAt)}</span><span>${S.hhmm(last.wakeAt)}</span></div>` : ''}
       ${stageBlock(last)}
       ${score ? scoreParts(score) : ''}
       ${splitLine(last)}

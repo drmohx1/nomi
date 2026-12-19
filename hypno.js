@@ -17,7 +17,7 @@ const H = STAGES.length * LANE_H + (STAGES.length - 1) * GAP + 8;
 
 // numbers inside RTL text need isolating, or a two-part duration reads backwards
 function bdiDur(hours) {
-  return `<bdi>${fmtDur(hours)}</bdi>`;
+  return `<bdi dir="ltr">${fmtDur(hours)}</bdi>`;
 }
 
 export function totalsOf(segments) {
