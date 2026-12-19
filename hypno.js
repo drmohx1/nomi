@@ -11,9 +11,14 @@ export const STAGES = [
 ];
 
 const W = 338;
-const LANE_H = 26;
-const GAP = 6;
+const LANE_H = 30;
+const GAP = 3;
 const H = STAGES.length * LANE_H + (STAGES.length - 1) * GAP + 8;
+
+// numbers inside RTL text need isolating, or a two-part duration reads backwards
+function bdiDur(hours) {
+  return `<bdi>${fmtDur(hours)}</bdi>`;
+}
 
 export function totalsOf(segments) {
   const out = { awake: 0, rem: 0, light: 0, deep: 0 };
@@ -52,7 +57,7 @@ export function stageBlock(night) {
   const rows = STAGES.filter((s) => t[s.id] > 0).map((s) => {
     const share = Math.round((t[s.id] / sum) * 100);
     return `<div class="stg"><i style="background:${s.color}"></i><span class="n">${s.label}</span>
-      <span class="d">${fmtDur(t[s.id] / 60)}</span><span class="p">${share}%</span></div>`;
+      <span class="d">${bdiDur(t[s.id] / 60)}</span><span class="p"><bdi>${share}%</bdi></span></div>`;
   }).join('');
   return `<div class="stages">${rows}</div>`;
 }
