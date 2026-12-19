@@ -1,18 +1,18 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=46';
-import * as C from './coach.js?v=46';
-import * as CF from './coachfile.js?v=46';
-import * as H from './huawei.js?v=46';
-import * as O from './ocr.js?v=46';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=46';
-import * as N from './notify.js?v=46';
-import * as P from './push.js?v=46';
-import { makeZip } from './zip.js?v=46';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=46';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=46';
-import { scoreNight, scoreExplanation } from './score.js?v=46';
-import { awards, awardsBlock } from './awards.js?v=46';
-import * as Cloud from './cloud.js?v=46';
+import * as S from './store.js?v=47';
+import * as C from './coach.js?v=47';
+import * as CF from './coachfile.js?v=47';
+import * as H from './huawei.js?v=47';
+import * as O from './ocr.js?v=47';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=47';
+import * as N from './notify.js?v=47';
+import * as P from './push.js?v=47';
+import { makeZip } from './zip.js?v=47';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=47';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=47';
+import { scoreNight, scoreExplanation } from './score.js?v=47';
+import { awards, awardsBlock } from './awards.js?v=47';
+import * as Cloud from './cloud.js?v=47';
 
 let state = S.load();
 
@@ -37,7 +37,31 @@ async function cloudSync(cb) {
     });
   } catch (e) { /* offline: the device keeps working */ }
 }
+// nights.json ships with the app and is merged on every load: a night already on the
+// device is kept unless the incoming one is explicitly newer, and nothing is deleted.
+const NIGHTS_URL = './nights.json?v=47';
+async function loadRepoNights() {
+  try {
+    const r = await fetch(NIGHTS_URL, { cache: 'no-store' });
+    if (!r.ok) return 0;
+    const doc = await r.json();
+    const incoming = (doc && doc.nights) || {};
+    const stamp = (n) => (n && (n.savedAt || n.updatedAt) ? new Date(n.savedAt || n.updatedAt).getTime() : 0);
+    let changed = 0;
+    for (const key of Object.keys(incoming)) {
+      const next = incoming[key];
+      if (!next || !next.bedAt || !next.wakeAt) continue;
+      const cur = state.nights[key];
+      if (!cur) { state.nights[key] = { ...next, key }; changed++; continue; }
+      if (stamp(next) > stamp(cur)) { state.nights[key] = { ...cur, ...next, key }; changed++; }
+    }
+    if (changed) S.save(state);
+    return changed;
+  } catch (e) { return 0; }
+}
+
 window.addEventListener('nomi:saved', () => Cloud.pushSoon(state));
+loadRepoNights().then((n) => { if (n) render(); });
 Cloud.onAuth((u) => { if (u) cloudSync(() => render()); });
 Cloud.completeRedirect().then((u) => { if (u) cloudSync(() => render()); });
 
@@ -163,7 +187,6 @@ function renderHome() {
       <button class="primary" id="sleepnow">بنام هلق</button>
       <div class="acts">
         <button class="act2" id="addnight"><span>سجّل ليلة</span><span class="chev">‹</span></button>
-        <button class="act2" id="shot"><span>استيراد سكرين شوت</span><span class="chev">‹</span></button>
       </div>`;
   } else {
     h += `<p class="label">ما في ليلة مسجّلة بعد</p>
@@ -171,7 +194,6 @@ function renderHome() {
       <div class="accentline"></div>
       <p class="small" style="margin-top:12px">هدفك ${dur(m.target)} بالليلة</p>
       <hr class="hair">
-      <button class="primary" id="shot">استيراد سكرين شوت</button>
       <div class="acts">
         <button class="act2" id="addnight"><span>سجّل ليلة</span><span class="chev">‹</span></button>
       </div>
@@ -715,13 +737,6 @@ function renderSettings() {
   };
 
   let h = head(true) + `<p class="label">الإعدادات</p>`;
-
-  h += `<hr class="hair"><div id="f_shot">
-    <p class="label">سكرين شوت من هواوي</p>
-    <p class="small" style="margin:8px 0 14px">ارفع صورة شاشة النوم. بتنقرأ على جوالك — ما بتروح عالنت. راجع كل رقم قبل الحفظ.</p>
-    <label class="filepick" for="s_file"><span class="fpick">اختار صورة</span><span class="fname" id="s_file_name">ما في صورة مختارة</span></label><input type="file" id="s_file" class="nativefile" accept="image/*">
-    <div style="margin-top:14px"><button class="primary" id="s_read">اقرأ الصورة</button></div>
-  </div>`;
 
   h += `<hr class="hair"><div>
     <p class="label">ملف هواوي (ZIP أو JSON)</p>

@@ -1,0 +1,5 @@
+{
+  "v": 1,
+  "note": "Nights placed here are loaded on start and merged with what the device already has. Newest savedAt wins per night; a night already on the device is never deleted. This file is served publicly with the app, so it stays empty unless the owner decides otherwise.",
+  "nights": {}
+}
