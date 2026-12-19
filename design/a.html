@@ -1,0 +1,52 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>نومي — اتجاه A</title>
+<style>
+@font-face{font-family:'Plex';font-weight:400;src:url(../fonts/plex-arabic-400.woff2) format('woff2')}
+@font-face{font-family:'Plex';font-weight:500;src:url(../fonts/plex-arabic-500.woff2) format('woff2')}
+@font-face{font-family:'Plex';font-weight:700;src:url(../fonts/plex-arabic-700.woff2) format('woff2')}
+:root{--paper:#FAF6F0;--ink:#16130F;--dim:#7A736B;--hair:#E3D9CB;--accent:#B4612B;--band:#14110E;--banddim:#A2968A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Plex,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:520px;margin:0 auto}
+.band{background:var(--band);color:var(--paper);padding:22px 24px 30px}
+.band .top{display:flex;justify-content:space-between;font-size:13px;color:var(--banddim)}
+.band .kicker{margin:26px 0 0;font-size:13px;color:var(--banddim);letter-spacing:.04em}
+.band .num{font-size:64px;font-weight:700;line-height:1;letter-spacing:-.01em;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.band .goal{margin:16px 0 0;font-size:14px;color:var(--banddim)}
+.band .goal b{color:var(--paper);font-weight:500}
+.body{padding:0 24px 40px}
+.split{margin:22px 0 0;font-size:14px;line-height:1.7;color:#3A342E}
+.split b{font-weight:500}
+h2{font-size:13px;font-weight:500;color:var(--dim);letter-spacing:.04em;margin:30px 0 0}
+.cm{border-top:1px solid var(--hair);margin-top:10px}
+.cm div{display:grid;grid-template-columns:1fr 28px 70px;align-items:center;padding:14px 0;border-bottom:1px solid var(--hair);font-size:16px}
+.cm .m{text-align:center;font-size:15px}
+.cm .m.on{color:var(--accent)}
+.cm .s{text-align:end;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.cta{margin-top:26px;background:var(--accent);color:#fff;text-align:center;padding:19px;font-size:17px;font-weight:500}
+.acts{margin-top:2px;border-top:1px solid var(--hair)}
+.acts a{display:flex;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--hair);color:inherit;text-decoration:none;font-size:16px}
+.acts span{color:var(--dim)}
+nav{display:flex;background:var(--paper);border-top:1px solid var(--hair)}
+nav a{flex:1;text-align:center;padding:16px 0;font-size:13px;color:var(--dim);text-decoration:none}
+nav a.on{color:var(--ink);font-weight:500}
+</style></head><body><div class="wrap">
+<div class="band">
+  <div class="top"><span>نومي</span><span>الإعدادات</span></div>
+  <p class="kicker">نوم الجمعة 18 ديسمبر</p>
+  <p class="num">7 س 05 د</p>
+  <p class="goal">الهدف <b>7 س 30 د</b> · تحت الهدف بـ25 د</p>
+</div>
+<div class="body">
+  <p class="split">مقسوم على الفجر: <b>4 س 50 د</b> قبله، <b>2 س 15 د</b> بعده. الفترة بينهم صحيت فيها للفجر — مش محسوبة على نومك ولا ضدك.</p>
+  <h2>الالتزامات</h2>
+  <div class="cm">
+    <div><span>نهوض بنفس الوقت</span><span class="m on">✓</span><span class="s">5 ليالٍ</span></div>
+    <div><span>ضوء أول ساعة</span><span class="m">✕</span><span class="s">—</span></div>
+    <div><span>كافئين قبل 8 ساعات</span><span class="m on">✓</span><span class="s">3 ليالٍ</span></div>
+  </div>
+  <div class="cta">بنام هلق</div>
+  <div class="acts"><a href="#"><span>‹</span>سجّل ليلة</a><a href="#"><span>‹</span>استيراد سكرين شوت</a></div>
+</div>
+<nav><a href="#" class="on">الليلة</a><a href="#">السجل</a><a href="#">الأسبوع</a></nav>
+</div></body></html>

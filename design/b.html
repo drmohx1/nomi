@@ -1,0 +1,64 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>نومي — اتجاه B</title>
+<style>
+@font-face{font-family:'Plex';font-weight:400;src:url(../fonts/plex-arabic-400.woff2) format('woff2')}
+@font-face{font-family:'Plex';font-weight:500;src:url(../fonts/plex-arabic-500.woff2) format('woff2')}
+@font-face{font-family:'Plex';font-weight:700;src:url(../fonts/plex-arabic-700.woff2) format('woff2')}
+:root{--paper:#FAF6F0;--ink:#17140F;--dim:#7C756C;--hair:#E2D8CA;--accent:#B4612B;--band:#EFE4D3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Plex,system-ui,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:20px 22px 0}
+.top{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+.date{margin:26px 0 0;font-size:14px;color:var(--dim)}
+.plot{position:relative;margin:10px 0 0}
+.plot svg{display:block;width:100%;height:auto}
+.hero{position:absolute;top:6px;inset-inline-start:0;background:rgba(250,246,240,.86);padding:2px 10px 4px 0}
+.hero b{display:block;font-size:46px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.hero span{display:block;margin-top:6px;font-size:13px;color:var(--dim)}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:4px}
+.split{margin:18px 0 0;font-size:14px;line-height:1.7}
+h2{font-size:12px;font-weight:500;color:var(--dim);letter-spacing:.06em;margin:26px 0 0}
+.cm{margin-top:8px;border-top:1px solid var(--hair)}
+.cm div{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--hair);font-size:15px}
+.cm .l{display:flex;align-items:center;gap:9px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--hair)}
+.dot.on{background:var(--accent)}
+.cm .s{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.cta{margin-top:24px;border:1px solid var(--ink);text-align:center;padding:18px;font-size:17px;font-weight:500}
+.acts{display:flex;gap:10px;margin-top:10px}
+.acts a{flex:1;text-align:center;padding:15px 0;border:1px solid var(--hair);color:var(--ink);text-decoration:none;font-size:14px}
+nav{display:flex;border-top:1px solid var(--hair);margin-top:26px}
+nav a{flex:1;text-align:center;padding:15px 0;font-size:13px;color:var(--dim);text-decoration:none}
+nav a.on{color:var(--ink);font-weight:500}
+</style></head><body><div class="wrap">
+<div class="top"><span>نومي</span><span>الإعدادات</span></div>
+<p class="date">نوم الجمعة 18 ديسمبر</p>
+
+<div class="plot">
+  <svg viewBox="0 0 340 190" preserveAspectRatio="none">
+    <rect x="0" y="52" width="340" height="34" fill="#EFE4D3"/>
+    <line x1="0" y1="69" x2="340" y2="69" stroke="#C9B79E" stroke-dasharray="4 4" stroke-width="1"/>
+    <polyline fill="none" stroke="#17140F" stroke-width="2" stroke-linejoin="round"
+      points="12,96 38,104 64,72 90,88 116,60 142,78 168,92 194,70 220,84 246,100 272,66 298,74 324,62"/>
+    <circle cx="324" cy="62" r="5.5" fill="#B4612B"/>
+    <circle cx="324" cy="62" r="10" fill="none" stroke="#B4612B" stroke-opacity=".35"/>
+    <text x="8" y="186" font-size="10" fill="#7C756C" font-family="Plex">1</text>
+    <text x="322" y="186" font-size="10" fill="#7C756C" font-family="Plex">14</text>
+  </svg>
+  <div class="hero"><b>7 س 05 د</b><span>الهدف 7 س 30 د · تحت الهدف بـ25 د</span></div>
+</div>
+<div class="axis"><span>آخر 14 ليلة · الشريط المظلل هو نطاق هدفك</span><span>18/12</span></div>
+
+<p class="split">مقسوم على الفجر: <b>4 س 50 د</b> قبله، <b>2 س 15 د</b> بعده. الفترة بينهم صحيت فيها للفجر — مش محسوبة على نومك ولا ضدك.</p>
+
+<h2>الالتزامات</h2>
+<div class="cm">
+  <div><span class="l"><i class="dot on"></i>نهوض بنفس الوقت</span><span class="s">5 ليالٍ</span></div>
+  <div><span class="l"><i class="dot"></i>ضوء أول ساعة</span><span class="s">فوّتها</span></div>
+  <div><span class="l"><i class="dot on"></i>كافئين قبل 8 ساعات</span><span class="s">3 ليالٍ</span></div>
+</div>
+
+<div class="cta">بنام هلق</div>
+<div class="acts"><a href="#">سجّل ليلة</a><a href="#">استيراد سكرين شوت</a></div>
+<nav><a href="#" class="on">الليلة</a><a href="#">السجل</a><a href="#">الأسبوع</a></nav>
+</div></body></html>
