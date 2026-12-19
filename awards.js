@@ -1,8 +1,8 @@
 // awards.js — earned, never handed out. Each award is a pattern in his own nights,
 // carries the evidence that earned it and the date it first became true, and once
 // it is earned it is stored so it can never be awarded twice. Nothing here cheers.
-import { derive, commitments } from './coach.js';
-import { sortedNights, dayLabel, fmtDur, nightsWord } from './store.js';
+import { derive, commitments } from './coach.js?v=40';
+import { sortedNights, dayLabel, fmtDur, nightsWord } from './store.js?v=40';
 
 const dayNum = (k) => new Date(k + 'T12:00:00').getTime() / 864e5;
 

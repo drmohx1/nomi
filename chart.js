@@ -1,6 +1,6 @@
 // chart.js — the night line. Smooth monotone curve, soft fill, quiet target band,
 // ringed current point, faint hour guides. It never draws through a missing night.
-import { fmtDur } from './store.js';
+import { fmtDur } from './store.js?v=40';
 
 const W = 338;
 const H = 170;
