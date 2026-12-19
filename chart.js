@@ -1,9 +1,13 @@
-// chart.js — the fourteen-night line. It never draws through a missing night:
-// the path breaks at a gap, and a single night is a point, not a line.
+// chart.js — the night line. Smooth monotone curve, soft fill, quiet target band,
+// ringed current point, faint hour guides. It never draws through a missing night.
 import { fmtDur } from './store.js';
 
-const PAD_X = 16;
-const H = 150;
+const W = 338;
+const H = 170;
+const PAD_L = 30;
+const PAD_R = 18;
+const PAD_T = 14;
+const PAD_B = 22;
 
 export function nightsSeries(state, days, now = new Date(), valueOf = (n) => n.asleep) {
   const out = [];
@@ -16,55 +20,101 @@ export function nightsSeries(state, days, now = new Date(), valueOf = (n) => n.a
   return out;
 }
 
-export function lineChart(series, target, opts = {}) {
-  const W = 340;
-  const vals = series.map((p) => p.v).filter((v) => v != null);
-  const lo = Math.min(target, ...vals) - 0.75;
-  const hi = Math.max(target, ...vals) + 0.75;
-  const span = Math.max(hi - lo, 0.5);
-  const y = (v) => H - ((v - lo) / span) * (H - 10) - 5;
-  const n = series.length;
-  const step = n > 1 ? (W - PAD_X * 2) / (n - 1) : 0;
-  const x = (i) => PAD_X + i * step;
+// Fritsch–Carlson monotone cubic: smooth, never overshoots a night's value
+function monotonePath(pts) {
+  if (pts.length < 2) return '';
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const n = pts.length;
+  const dx = [], dy = [], m = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = xs[i + 1] - xs[i]; dy[i] = ys[i + 1] - ys[i]; m[i] = dy[i] / dx[i]; }
+  const t = new Array(n);
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (m[i - 1] * m[i] <= 0) t[i] = 0;
+    else t[i] = (m[i - 1] + m[i]) / 2;
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i + 1] / m[i];
+    const s = a * a + b * b;
+    if (s > 9) { const tau = 3 / Math.sqrt(s); t[i] = tau * a * m[i]; t[i + 1] = tau * b * m[i]; }
+  }
+  let d = `M ${xs[0].toFixed(2)} ${ys[0].toFixed(2)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i];
+    const c1x = xs[i] + h / 3, c1y = ys[i] + (t[i] * h) / 3;
+    const c2x = xs[i + 1] - h / 3, c2y = ys[i + 1] - (t[i + 1] * h) / 3;
+    d += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)}, ${c2x.toFixed(2)} ${c2y.toFixed(2)}, ${xs[i + 1].toFixed(2)} ${ys[i + 1].toFixed(2)}`;
+  }
+  return d;
+}
 
+export function lineChart(series, target, opts = {}) {
+  const vals = series.map((p) => p.v).filter((v) => v != null);
+  const lo = Math.min(target, ...vals) - 0.8;
+  const hi = Math.max(target, ...vals) + 0.8;
+  const span = Math.max(hi - lo, 0.5);
+  const plotW = W - PAD_L - PAD_R;
+  const plotH = H - PAD_T - PAD_B;
+  const y = (v) => PAD_T + plotH - ((v - lo) / span) * plotH;
+  const n = series.length;
+  const step = n > 1 ? plotW / (n - 1) : 0;
+  const x = (i) => PAD_L + i * step;
+
+  // target band: quiet, behind everything, no rule across the front
   const bandTop = y(target + 0.25);
-  const bandH = Math.max(6, y(target - 0.25) - bandTop);
-  const band = `<rect x="0" y="${bandTop.toFixed(1)}" width="${W}" height="${bandH.toFixed(1)}" fill="#EFE3D1"/>`
-    + `<line x1="0" y1="${y(target).toFixed(1)}" x2="${W}" y2="${y(target).toFixed(1)}" stroke="#C7B49A" stroke-dasharray="4 4" stroke-width="1"/>`;
+  const bandH = Math.max(5, y(target - 0.25) - bandTop);
+  let guides = '';
+  for (let hh = Math.ceil(lo); hh <= Math.floor(hi); hh++) {
+    const gy = y(hh);
+    guides += `<line x1="${PAD_L}" y1="${gy.toFixed(1)}" x2="${W - PAD_R}" y2="${gy.toFixed(1)}" stroke="#EBE1D1" stroke-width="1"/>`;
+    guides += `<text x="${PAD_L - 7}" y="${(gy + 3).toFixed(1)}" text-anchor="end" font-size="8.5" letter-spacing=".06em" fill="#9A9186" font-family="Almarai">${hh}</text>`;
+  }
+
+  const runs = [];
+  let cur = [];
+  series.forEach((p, i) => {
+    if (p.v == null) { if (cur.length) runs.push(cur); cur = []; return; }
+    cur.push({ x: x(i), y: y(p.v) });
+  });
+  if (cur.length) runs.push(cur);
 
   let paths = '';
-  let run = [];
-  const flush = () => {
+  let areas = '';
+  for (const run of runs) {
     if (run.length > 1) {
-      paths += `<polyline fill="none" stroke="#0F0D0B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${run.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}"/>`;
+      const d = monotonePath(run);
+      paths += `<path d="${d}" fill="none" stroke="#0F0D0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const last = run[run.length - 1];
+      areas += `<path d="${d} L ${last.x.toFixed(2)} ${(PAD_T + plotH).toFixed(2)} L ${run[0].x.toFixed(2)} ${(PAD_T + plotH).toFixed(2)} Z" fill="url(#nightFill)"/>`;
+    } else {
+      paths += `<circle cx="${run[0].x.toFixed(2)}" cy="${run[0].y.toFixed(2)}" r="2.4" fill="#0F0D0B"/>`;
     }
-    run = [];
-  };
-  series.forEach((p, i) => {
-    if (p.v == null) { flush(); return; }
-    run.push({ x: x(i), y: y(p.v) });
-  });
-  flush();
-
-  const dots = series.map((p, i) => (p.v == null ? '' :
-    `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="#0F0D0B"/>`)).join('');
+  }
 
   const lastIdx = series.map((p, i) => (p.v != null ? i : -1)).filter((i) => i >= 0).pop();
   let current = '';
   if (lastIdx != null && lastIdx >= 0) {
-    const cx = x(lastIdx).toFixed(1);
-    const cy = y(series[lastIdx].v).toFixed(1);
-    current = `<circle cx="${cx}" cy="${cy}" r="9" fill="#8F5A2B" fill-opacity=".14"/>`
-      + `<circle cx="${cx}" cy="${cy}" r="4.6" fill="#8F5A2B"/>`;
+    const cx = x(lastIdx).toFixed(2);
+    const cy = y(series[lastIdx].v).toFixed(2);
+    current = `<circle cx="${cx}" cy="${cy}" r="7.5" fill="#FAF5EE" stroke="#8F5A2B" stroke-width="2"/>`
+      + `<circle cx="${cx}" cy="${cy}" r="2.6" fill="#8F5A2B"/>`;
   }
 
   const empty = vals.length === 0;
   const note = empty
-    ? `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="12" fill="#7C756C" font-family="Plex">ما في ليالٍ مسجّلة بهاد المدى</text>`
+    ? `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="11" letter-spacing=".04em" fill="#9A9186" font-family="Almarai">ما في ليالٍ مسجّلة بهاد المدى</text>`
     : '';
 
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="chart">
-    ${band}${paths}${dots}${current}${note}
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" class="chart">
+    <defs><linearGradient id="nightFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8F5A2B" stop-opacity=".16"/>
+      <stop offset="100%" stop-color="#8F5A2B" stop-opacity="0"/>
+    </linearGradient></defs>
+    <rect x="${PAD_L}" y="${bandTop.toFixed(1)}" width="${plotW}" height="${bandH.toFixed(1)}" fill="#E8DAC6" opacity=".55" rx="2"/>
+    ${guides}
+    ${areas}${paths}${current}${note}
   </svg>`;
 }
 

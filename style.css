@@ -247,3 +247,30 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opa
 .dash{border-top:1px solid var(--hair)}
 .dhead,.drow{padding:12px 0}
 .hair{margin:30px 0}
+
+/* ============ type pairing + chart grammar ============ */
+@font-face{font-family:'Almarai';font-style:normal;font-weight:300;font-display:swap;
+  src:url(fonts/almarai-300-ar.woff2) format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:300;font-display:swap;
+  src:url(fonts/almarai-300-lat.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:400;font-display:swap;
+  src:url(fonts/almarai-400-ar.woff2) format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:400;font-display:swap;
+  src:url(fonts/almarai-400-lat.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:'Display';font-style:normal;font-weight:500;font-display:swap;
+  src:url(fonts/cormorant-500-lat.woff2) format('woff2');
+  unicode-range:U+0030-0039,U+002E,U+002C,U+0020}
+html,body{font-family:Almarai,system-ui,-apple-system,Tahoma,sans-serif;font-weight:300;font-size:16.5px;line-height:1.65}
+.body,.small,.label,.axis,.head .date,.head .act,.cm,.act2,.drow .k,.dhead span,#nav button{font-family:Almarai,sans-serif;font-weight:300}
+.plot .hero b{font-family:Display,Almarai,serif;font-weight:500;font-size:66px;letter-spacing:.012em;
+  font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1}
+.plot .hero span{font-family:Almarai;font-weight:300;font-size:11px;letter-spacing:.1em}
+.label{font-weight:400;font-size:10px;letter-spacing:.16em}
+.head .date,.head .act{font-weight:300;letter-spacing:.12em}
+.axis{font-weight:300;font-size:9.5px;letter-spacing:.08em}
+.chart{display:block;width:100%;height:auto}
+.plot{padding:100px 0 0}
