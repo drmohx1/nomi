@@ -8,6 +8,7 @@ import * as N from './notify.js';
 import * as P from './push.js';
 import { makeZip } from './zip.js';
 import { lineChart, nightsSeries, chartCaption } from './chart.js';
+import { hypnogram, stageBlock } from './hypno.js';
 import * as Cloud from './cloud.js';
 
 let state = S.load();
@@ -119,6 +120,8 @@ function renderHome() {
         ${lineChart(series14, m.target)}
       </div>
       <div class="axis">${chartCaption(series14, m.target)} · آخر نقطة ليلة ${S.shortLabel(last.key)}</div>
+      ${hypnogram(last) ? `<div class="hypwrap">${hypnogram(last)}</div>` : ''}
+      ${stageBlock(last)}
       ${splitLine(last)}
       ${cmsBlock(state, now, last, m)}
       ${homeRead ? `<hr class="hair"><p class="body">${esc(homeRead)}</p>` : ''}
