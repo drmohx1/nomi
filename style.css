@@ -298,11 +298,14 @@ html,body{font-weight:400}
   font-variant-numeric:lining-nums tabular-nums;color:var(--ink)}
 .scoresub{font-size:12px;letter-spacing:.04em;color:var(--dim);margin:10px 0 0}
 .scoreparts{margin-top:18px;border-top:1px solid var(--hair)}
-.sp{display:grid;grid-template-columns:1fr 84px 26px;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--hair)}
-.sp .k{font-size:12.5px;color:var(--dim);font-weight:300}
+.sp{display:grid;grid-template-columns:1fr 92px 78px;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--hair)}
+.sp .k{font-size:13px;color:var(--ink);font-weight:300;line-height:1.25}
+.sp .k em{display:block;font-style:normal;font-size:11px;color:var(--dim);margin-top:2px}
 .sp .bar{height:2px;background:var(--hair);display:block;position:relative}
 .sp .bar i{position:absolute;inset-inline-start:0;top:0;height:2px;background:var(--accent)}
-.sp .n{font-size:12px;color:var(--ink);text-align:end;font-variant-numeric:tabular-nums}
+.sp .w{font-size:11.5px;color:var(--dim);text-align:start;line-height:1.2}
+.hypmarks{position:relative;height:14px;margin-top:-4px}
+.hypmarks span{position:absolute;top:0;transform:translateX(-50%);font-size:9.5px;letter-spacing:.06em;color:var(--dim);opacity:.55}
 .why{margin-top:12px}
 .why summary{font-size:11px;letter-spacing:.06em;color:var(--dim);font-weight:300;cursor:pointer}
 .why .small{margin-top:8px;line-height:1.8}

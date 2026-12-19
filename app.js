@@ -1,16 +1,16 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=27';
-import * as C from './coach.js?v=27';
-import * as CF from './coachfile.js?v=27';
-import * as H from './huawei.js?v=27';
-import * as O from './ocr.js?v=27';
-import * as N from './notify.js?v=27';
-import * as P from './push.js?v=27';
-import { makeZip } from './zip.js?v=27';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=27';
-import { hypnogram, stageBlock, totalsOf } from './hypno.js?v=27';
-import { scoreNight, scoreExplanation } from './score.js?v=27';
-import * as Cloud from './cloud.js?v=27';
+import * as S from './store.js?v=28';
+import * as C from './coach.js?v=28';
+import * as CF from './coachfile.js?v=28';
+import * as H from './huawei.js?v=28';
+import * as O from './ocr.js?v=28';
+import * as N from './notify.js?v=28';
+import * as P from './push.js?v=28';
+import { makeZip } from './zip.js?v=28';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=28';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=28';
+import { scoreNight, scoreExplanation } from './score.js?v=28';
+import * as Cloud from './cloud.js?v=28';
 
 let state = S.load();
 let view = 'home';
@@ -124,6 +124,7 @@ function renderHome() {
       </div>
       <div class="accentline"></div>
       ${hypnogram(last) ? `<div class="hypwrap">${hypnogram(last)}</div>
+      ${axisMarks(last)}
       <div class="hypaxis" dir="ltr"><span>${S.hhmm(last.bedAt)}</span><span>${S.hhmm(last.wakeAt)}</span></div>` : ''}
       ${stageBlock(last)}
       ${score ? scoreParts(score) : ''}
@@ -493,14 +494,22 @@ function splitLine(night) {
   return `<p class="small" style="margin-top:12px">مقسوم على الفجر: ${S.fmtDur(d1)} قبله، ${S.fmtDur(d2)} بعده. الفترة بينهم صحيت فيها للفجر — مش محسوبة على نومك ولا ضدك.</p>`;
 }
 
+function partWords(p) {
+  const v = p.value;
+  if (p.id === 'duration') return v >= 0.98 ? 'على الهدف' : v >= 0.6 ? 'قريب من الهدف' : 'بعيد عن الهدف';
+  if (p.id === 'commitments') return v >= 1 ? 'كل الالتزامات' : v >= 0.5 ? 'أكثرها' : 'أقل من نصها';
+  if (p.id === 'continuity') return v >= 0.9 ? 'نوم متصل' : v >= 0.5 ? 'تقطّع بسيط' : 'تقطّع واضح';
+  if (p.id === 'stages') return v >= 0.9 ? 'داخل المدى' : v >= 0.5 ? 'قريب من المدى' : 'برّا المدى';
+  return '';
+}
 function scoreParts(sc) {
   const rows = sc.parts.filter((p) => p.value != null).map((p) => `<div class="sp">
-    <span class="k">${esc(p.label)}</span>
+    <span class="k">${esc(p.label)}<em>${esc(p.note)}</em></span>
     <span class="bar"><i style="width:${Math.round(p.value * 100)}%"></i></span>
-    <span class="n">${Math.round(p.value * 100)}</span>
+    <span class="w">${partWords(p)}</span>
   </div>`).join('');
   return `<div class="scoreparts">${rows}</div>
-    <p class="axis" style="margin-top:8px">الدرجة من هالحزم، وكل حزمة بتوزن. اضغط لتشوف كيف بتنحسب.</p>
+    <p class="axis" style="margin-top:8px">الحزمة الممتلئة يعني حققت هدفها. اضغط لتشوف كيف بتنحسب الدرجة.</p>
     <details class="why"><summary>كيف بتنحسب الدرجة</summary><p class="small">${esc(scoreExplanation())}</p></details>`;
 }
 
