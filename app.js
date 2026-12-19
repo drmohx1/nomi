@@ -1,18 +1,18 @@
 // app.js — UI. One number owns each screen. Data and OCR stay on the device.
-import * as S from './store.js?v=44';
-import * as C from './coach.js?v=44';
-import * as CF from './coachfile.js?v=44';
-import * as H from './huawei.js?v=44';
-import * as O from './ocr.js?v=44';
-import { extractHypnogram, compareTotals } from './hypshot.js?v=44';
-import * as N from './notify.js?v=44';
-import * as P from './push.js?v=44';
-import { makeZip } from './zip.js?v=44';
-import { lineChart, nightsSeries, chartCaption } from './chart.js?v=44';
-import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=44';
-import { scoreNight, scoreExplanation } from './score.js?v=44';
-import { awards, awardsBlock } from './awards.js?v=44';
-import * as Cloud from './cloud.js?v=44';
+import * as S from './store.js?v=45';
+import * as C from './coach.js?v=45';
+import * as CF from './coachfile.js?v=45';
+import * as H from './huawei.js?v=45';
+import * as O from './ocr.js?v=45';
+import { extractHypnogram, compareTotals } from './hypshot.js?v=45';
+import * as N from './notify.js?v=45';
+import * as P from './push.js?v=45';
+import { makeZip } from './zip.js?v=45';
+import { lineChart, nightsSeries, chartCaption } from './chart.js?v=45';
+import { hypnogram, stageBlock, totalsOf, axisMarks } from './hypno.js?v=45';
+import { scoreNight, scoreExplanation } from './score.js?v=45';
+import { awards, awardsBlock } from './awards.js?v=45';
+import * as Cloud from './cloud.js?v=45';
 
 let state = S.load();
 let view = 'home';
@@ -443,22 +443,25 @@ function renderWeek() {
     h += `<p class="label">ما في بيانات</p><p class="hero">—</p><div class="accentline"></div>`;
   }
 
-  // seven bars, one hairline at the target
+  // one or two nights: the number is the hero, and nothing repeats it
+  const few = m.w7.n > 0 && m.w7.n <= 2;
   h += `<div class="plot">
     ${lineChart(series7, m.target)}
-  </div>
-  <div class="axis">${chartCaption(series7, m.target)}</div>`;
+  </div>`;
+  if (!few) h += `<div class="axis">${chartCaption(series7, m.target)}</div>`;
 
-  h += `<hr class="hair">`;
   const row = (k, v) => `<div class="rowline"><span class="k">${k}</span><span class="v">${v}</span></div>`;
-  if (m.w7.n) h += row('متوسط النوم', dur(m.w7.avgAsleep));
-  if (m.w7.bed && m.w7.n >= 3) {
-    h += row('وقت النوم', `${C.clockLabel(m.w7.bed.mean)} ±${ar(Math.round(m.w7.bed.sd))}د`);
-    h += row('وقت النهوض', `${C.clockLabel(m.w7.wake.mean)} ±${ar(Math.round(m.w7.wake.sd))}د`);
+  if (!few) {
+    h += `<hr class="hair">`;
+    if (m.w7.n) h += row('متوسط النوم', dur(m.w7.avgAsleep));
+    if (m.w7.bed && m.w7.n >= 3) {
+      h += row('وقت النوم', `${C.clockLabel(m.w7.bed.mean)} ±${ar(Math.round(m.w7.bed.sd))}د`);
+      h += row('وقت النهوض', `${C.clockLabel(m.w7.wake.mean)} ±${ar(Math.round(m.w7.wake.sd))}د`);
+    }
+    if (m.w7.efficiency != null) h += row('كفاءة النوم', `${ar(Math.round(m.w7.efficiency))}٪`);
+    if (m.w14.n >= 7) h += row('رصيد 14 يوم', `${m.w14.balance >= 0 ? '+' : '−'}${durL(Math.abs(m.w14.balance))}`);
+    h += baselineBlock(state, m, now);
   }
-  if (m.w7.efficiency != null) h += row('كفاءة النوم', `${ar(Math.round(m.w7.efficiency))}٪`);
-  if (m.w14.n >= 7) h += row('رصيد 14 يوم', `${m.w14.balance >= 0 ? '+' : '−'}${durL(Math.abs(m.w14.balance))}`);
-  h += baselineBlock(state, m, now);
 
   if (w.verdict) {
     h += `<hr class="hair"><p class="body">${esc(w.verdict.text)}</p>`;
